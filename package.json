@@ -9,6 +9,9 @@
     "type": "git",
     "url": "git+https://github.com/SecureAuthCorp/ciam-embed-js.git"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -31,7 +34,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.jsx-react.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:react18": "npm install --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",

@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.14.0
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      # Isolated TypeScript program for src/jsx/react.ts — it augments the same global
+      # JSX.IntrinsicElements that src/jsx/index.ts does, so nothing else typechecks it.
+      - run: npm run test:jsx-react
+
+      # Nested fixture proving the react peerDependency floor (>=18): the rest of this
+      # suite runs on React 19 and cannot see a regression that only breaks React 18.
+      - run: npm run test:react18
+
+      - run: npm run build

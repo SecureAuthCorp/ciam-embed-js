@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  // Builds every entry point except src/jsx/react.ts, which conflicts with src/jsx/index.ts
+  // in the same program (see tsconfig.json) and gets its own pass in
+  // tsconfig.build.jsx-react.json instead. Test files (including *.test-d.tsx type tests)
+  // and scripts/ never ship, so both are excluded here on top of the base exclusions.
+  "exclude": [
+    "src/jsx/react.ts",
+    "src/test-setup.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/*.test-d.ts",
+    "**/*.test-d.tsx",
+    "scripts"
+  ]
+}
