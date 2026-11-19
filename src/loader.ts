@@ -1,3 +1,4 @@
+import { warnOnUnservedElements } from "./contractWarning.js";
 import type { EmbedConfig, EmbedViewManifestEntry } from "./generated/contract.js";
 
 export interface EmbedModule {
@@ -42,6 +43,12 @@ export function loadEmbed(
 export async function init(config: EmbedConfig, importer?: Importer): Promise<void> {
   const module = await loadEmbed(config.deploymentUrl, importer);
   module.init(config);
+
+  if (process.env.NODE_ENV !== "production" && typeof document !== "undefined") {
+    warnOnUnservedElements(document, module.manifest, (msg) =>
+      console.warn(`[@secureauthcorp/embed-js] ${config.deploymentUrl}: ${msg}`),
+    );
+  }
 }
 
 export async function getManifest(

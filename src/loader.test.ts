@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getManifest, init, resetEmbedModuleCache } from "./loader.js";
 import type { EmbedModule } from "./loader.js";
 import type { EmbedConfig, EmbedViewManifestEntry } from "./generated/contract.js";
 
 beforeEach(() => {
   resetEmbedModuleCache();
+  document.body.innerHTML = "";
 });
 
 const config: EmbedConfig = {
@@ -77,6 +78,46 @@ describe("init", () => {
     await expect(init(config, importer)).rejects.toThrow();
     await expect(init(config, importer)).resolves.toBeUndefined();
     expect(importer).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("init — dev-only contract warning", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+
+  afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+    vi.restoreAllMocks();
+  });
+
+  it("warns when a placed element is not served by the deployment", async () => {
+    process.env.NODE_ENV = "development";
+    document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const remote = fakeRemote({
+      manifest: [{ tag: "sa-self-service" }] as unknown as EmbedViewManifestEntry[],
+    });
+    const importer = vi.fn().mockResolvedValue(remote);
+
+    await init(config, importer);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const [message] = warnSpy.mock.calls[0] as [string];
+    expect(message).toContain("sa-self-service-applications");
+    expect(message).toContain(config.deploymentUrl);
+  });
+
+  it("does not warn in production", async () => {
+    process.env.NODE_ENV = "production";
+    document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const remote = fakeRemote({
+      manifest: [{ tag: "sa-self-service" }] as unknown as EmbedViewManifestEntry[],
+    });
+    const importer = vi.fn().mockResolvedValue(remote);
+
+    await init(config, importer);
+
+    expect(warnSpy).not.toHaveBeenCalled();
   });
 });
 
