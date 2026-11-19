@@ -29,8 +29,23 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
     props,
     forwardedRef,
   ) {
-    const { children, onReady, onError, onViewChanged, ...domProps } = props;
+    const { children, onReady, onError, onViewChanged, className, ...rest } = props;
+    // React only translates `className` to the `class` attribute for custom elements as of
+    // React 19 (part of the "full custom elements support" that release shipped); on React 18
+    // it sets a literal, useless `className` attribute instead. peerDependencies promises
+    // `>=18`, so this is done by hand rather than left to React's own element handling.
+    const domProps = className !== undefined ? { ...rest, class: className } : rest;
     const elementRef = useRef<HTMLElement | null>(null);
+
+    // Latest-ref pattern: read the current callback inside the handler instead of depending
+    // the effect on it, so an inline arrow prop (the obvious way to write one) doesn't tear
+    // down and rebuild all three listeners on every render.
+    const onReadyRef = useRef(onReady);
+    onReadyRef.current = onReady;
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
+    const onViewChangedRef = useRef(onViewChanged);
+    onViewChangedRef.current = onViewChanged;
 
     const setRef = useCallback<RefCallback<HTMLElement>>(
       (node) => {
@@ -50,12 +65,12 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
         return;
       }
 
-      const handleReady = () => onReady?.();
+      const handleReady = () => onReadyRef.current?.();
       const handleError = (event: Event) => {
-        onError?.((event as CustomEvent<SaErrorDetail>).detail);
+        onErrorRef.current?.((event as CustomEvent<SaErrorDetail>).detail);
       };
       const handleViewChanged = (event: Event) => {
-        onViewChanged?.((event as CustomEvent<SaViewChangedDetail>).detail);
+        onViewChangedRef.current?.((event as CustomEvent<SaViewChangedDetail>).detail);
       };
 
       el.addEventListener("sa-ready", handleReady);
@@ -67,7 +82,7 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
         el.removeEventListener("sa-error", handleError);
         el.removeEventListener("sa-view-changed", handleViewChanged);
       };
-    }, [onReady, onError, onViewChanged]);
+    }, []);
 
     return createElement(tag, { ...domProps, ref: setRef }, children);
   });

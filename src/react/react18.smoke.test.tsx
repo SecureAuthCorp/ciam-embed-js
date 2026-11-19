@@ -1,0 +1,45 @@
+// Runs only under `npm run test:react18` (vitest.react18.config.ts), which redirects
+// "react"/"react-dom" to an isolated React 18 install. Every other test in this repo runs on
+// React 19 — peerDependencies promises `react: ">=18"`, and React 19 is the release that
+// shipped full custom-elements support, so the bottom of our supported range was otherwise
+// completely unverified. Renders directly with react-dom's own `createRoot` rather than
+// `@testing-library/react`, whose own internal `require("react-dom")` is a plain CommonJS
+// call that bypasses Vite's resolver (and so this config's redirect) entirely — see
+// vitest.react18.config.ts for why that rules out aliasing as a fix.
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, expect, it, vi } from "vitest";
+import { SaSelfService } from "./generated/components.js";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("react18 smoke test", () => {
+  it("renders attributes, forwards the ref, and delivers a custom event under React 18", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const ref: { current: HTMLElement | null } = { current: null };
+    const onError = vi.fn();
+
+    act(() => {
+      root.render(
+        createElement(SaSelfService, { ref, view: "profile", className: "pane", onError }),
+      );
+    });
+
+    const el = container.querySelector("sa-self-service")!;
+    expect(el.getAttribute("view")).toBe("profile");
+    expect(el.getAttribute("class")).toBe("pane");
+    expect(ref.current).toBe(el); // this is what forwardRef exists for
+
+    act(() => {
+      el.dispatchEvent(new CustomEvent("sa-error", { detail: { type: "forbidden" } }));
+    });
+    expect(onError).toHaveBeenCalledWith({ type: "forbidden" });
+
+    act(() => {
+      root.unmount();
+    });
+    document.body.removeChild(container);
+  });
+});

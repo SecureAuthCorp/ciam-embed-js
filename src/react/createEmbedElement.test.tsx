@@ -60,4 +60,23 @@ describe("createEmbedElement", () => {
 
     expect(onReady).not.toHaveBeenCalled();
   });
+
+  it("does not re-listen on every render when the callback prop is a fresh inline arrow", () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { container, rerender } = render(<SaSelfService onReady={first} />);
+    const el = container.querySelector("sa-self-service")!;
+    const addEventListenerSpy = vi.spyOn(el, "addEventListener");
+
+    // A fresh arrow each render is the obvious way to write this — nothing in the API tells
+    // a consumer to memoize it, so the component must not need them to.
+    rerender(<SaSelfService onReady={() => second()} />);
+
+    expect(addEventListenerSpy).not.toHaveBeenCalled();
+
+    el.dispatchEvent(new CustomEvent("sa-ready"));
+
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
 });

@@ -1,0 +1,9 @@
+{
+  "name": "react18-fixture",
+  "private": true,
+  "description": "An isolated, self-contained React 18 install (its own node_modules, no shared tree with the root package's React 19) used only by vitest.react18.config.ts to prove the bottom of peerDependencies' `react: \">=18\"` range actually works.",
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}
