@@ -1,28 +1,16 @@
 // Opt-in JSX typings for the plain custom-element tags (`<sa-self-service>` etc.).
 //
-// Importing this module augments the global `JSX.IntrinsicElements` (React 18, Preact,
-// Solid) and `React.JSX.IntrinsicElements` (React 19, which moved JSX typing off the
-// global namespace) so the tags typecheck when written directly in JSX, without pulling
-// either augmentation into consumers who never import this entry.
-import type { DetailedHTMLProps, HTMLAttributes } from "react";
+// Importing this module augments the global `JSX.IntrinsicElements` so the tags typecheck
+// when written directly in JSX under React 18, Preact, or Solid — anything that still
+// reads the classic global namespace. Framework-agnostic on purpose: `SaEmbedElements`
+// already carries HTML global attributes via its own `BaseElementAttributes`, so this file
+// needs nothing from React (or any other framework) to be complete. A React 19 consumer,
+// whose JSX typing lives on `React.JSX` instead of the global, wants `./jsx/react`.
 import type { SaEmbedElements } from "../generated/contract.js";
-
-// DetailedHTMLProps, not bare HTMLAttributes: React sources `key` and `ref` from
-// ClassAttributes, which only DetailedHTMLProps mixes in.
-type SaEmbedJsxElements = {
-  [Tag in keyof SaEmbedElements]: SaEmbedElements[Tag] &
-    DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElement>;
-};
 
 declare global {
   namespace JSX {
-    interface IntrinsicElements extends SaEmbedJsxElements {}
-  }
-}
-
-declare module "react" {
-  namespace JSX {
-    interface IntrinsicElements extends SaEmbedJsxElements {}
+    interface IntrinsicElements extends SaEmbedElements {}
   }
 }
 

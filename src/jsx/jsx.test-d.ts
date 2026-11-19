@@ -1,17 +1,10 @@
 import { describe, expectTypeOf, it } from "vitest";
 import "./index.js";
 
-describe("JSX.IntrinsicElements augmentation", () => {
+describe("JSX.IntrinsicElements augmentation (framework-agnostic)", () => {
   it("accepts a contract attribute and rejects one outside its union", () => {
     expectTypeOf<JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("view");
     expectTypeOf<JSX.IntrinsicElements["sa-self-service"]["view"]>().toEqualTypeOf<
-      "profile" | "security" | "privacy" | "applications" | undefined
-    >();
-  });
-
-  it("also augments React.JSX.IntrinsicElements for React 19 consumers", () => {
-    expectTypeOf<React.JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("view");
-    expectTypeOf<React.JSX.IntrinsicElements["sa-self-service"]["view"]>().toEqualTypeOf<
       "profile" | "security" | "privacy" | "applications" | undefined
     >();
   });
@@ -22,10 +15,8 @@ describe("JSX.IntrinsicElements augmentation", () => {
     void bad;
   });
 
-  it("carries React's event handlers and ref, which only DetailedHTMLProps sources", () => {
-    // onClick etc. come from HTMLAttributes; ref comes from ClassAttributes, which
-    // DetailedHTMLProps mixes in and bare HTMLAttributes does not.
-    expectTypeOf<JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("onClick");
-    expectTypeOf<JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("ref");
+  it("still carries the plain HTML attributes the contract bakes in", () => {
+    expectTypeOf<JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("id");
+    expectTypeOf<JSX.IntrinsicElements["sa-self-service"]>().toHaveProperty("className");
   });
 });

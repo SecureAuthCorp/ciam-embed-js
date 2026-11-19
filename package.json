@@ -21,6 +21,10 @@
     "./jsx": {
       "types": "./dist/jsx/index.d.ts",
       "default": "./dist/jsx/index.js"
+    },
+    "./jsx/react": {
+      "types": "./dist/jsx/react.d.ts",
+      "default": "./dist/jsx/react.js"
     }
   },
   "files": [
