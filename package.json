@@ -4,7 +4,7 @@
   "description": "Thin loader for SecureAuth embeddable elements. Bundles no UI — loads /embed/v1/embed.js from your own deployment at runtime.",
   "type": "module",
   "sideEffects": false,
-  "license": "MIT",
+  "license": "Apache-2.0",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/SecureAuthCorp/ciam-embed-js.git"
