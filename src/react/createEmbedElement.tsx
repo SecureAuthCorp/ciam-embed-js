@@ -1,5 +1,5 @@
-import { createElement, useCallback, useEffect, useRef } from "react";
-import type { ComponentType, ReactNode, Ref, RefCallback } from "react";
+import { createElement, forwardRef, useCallback, useEffect, useRef } from "react";
+import type { ReactNode, RefCallback } from "react";
 import type {
   SaEmbedElements,
   SaErrorDetail,
@@ -8,7 +8,6 @@ import type {
 
 export type EmbedElementProps<T extends keyof SaEmbedElements> = SaEmbedElements[T] & {
   children?: ReactNode;
-  ref?: Ref<HTMLElement>;
   onReady?: () => void;
   onError?: (detail: SaErrorDetail) => void;
   onViewChanged?: (detail: SaViewChangedDetail) => void;
@@ -19,12 +18,18 @@ export type EmbedElementProps<T extends keyof SaEmbedElements> = SaEmbedElements
  * gate — custom elements upgrade retroactively once the deployment's bundle defines them, so
  * there's nothing to wait for here. `sa-ready`/`sa-error`/`sa-view-changed` are DOM custom
  * events, not React synthetic events, so they're wired with addEventListener on the element.
+ *
+ * Uses `forwardRef` rather than a plain function reading `props.ref`: on React 18 a function
+ * component never receives `ref` through props at all (React intercepts it and warns), and
+ * `peerDependencies` promises `>=18`. `forwardRef` still works on React 19, just deprecated
+ * there, so one mechanism covers the whole supported range.
  */
-export function createEmbedElement<T extends keyof SaEmbedElements>(
-  tag: T,
-): ComponentType<EmbedElementProps<T>> {
-  function EmbedElement(props: EmbedElementProps<T>) {
-    const { children, ref: forwardedRef, onReady, onError, onViewChanged, ...domProps } = props;
+export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
+  const EmbedElement = forwardRef<HTMLElement, EmbedElementProps<T>>(function EmbedElement(
+    props,
+    forwardedRef,
+  ) {
+    const { children, onReady, onError, onViewChanged, ...domProps } = props;
     const elementRef = useRef<HTMLElement | null>(null);
 
     const setRef = useCallback<RefCallback<HTMLElement>>(
@@ -65,7 +70,9 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(
     }, [onReady, onError, onViewChanged]);
 
     return createElement(tag, { ...domProps, ref: setRef }, children);
-  }
+  });
 
-  return EmbedElement as ComponentType<EmbedElementProps<T>>;
+  EmbedElement.displayName = tag;
+
+  return EmbedElement;
 }

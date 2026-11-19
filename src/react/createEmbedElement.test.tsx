@@ -1,10 +1,27 @@
 import { render } from "@testing-library/react";
+import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createEmbedElement } from "./createEmbedElement.js";
 
 const SaSelfService = createEmbedElement("sa-self-service");
 
 describe("createEmbedElement", () => {
+  // forwardRef is what makes `ref` work on React 18, where a plain function component
+  // never receives it. Our tests run on React 19, where both forms work — so only this
+  // assertion catches a regression to a plain function component.
+  it("is a forwardRef component, not a plain function component", () => {
+    expect((SaSelfService as { $$typeof?: symbol }).$$typeof).toBe(
+      Symbol.for("react.forward_ref"),
+    );
+  });
+
+  it("forwards the ref to the underlying element", () => {
+    const ref = createRef<HTMLElement>();
+    render(<SaSelfService ref={ref} />);
+
+    expect(ref.current).toBe(document.querySelector("sa-self-service"));
+  });
+
   it("renders its tag with contract attributes passed through", () => {
     const { container } = render(<SaSelfService view="profile" className="pane" />);
     const el = container.querySelector("sa-self-service")!;
