@@ -45,9 +45,7 @@ export async function init(config: EmbedConfig, importer?: Importer): Promise<vo
   module.init(config);
 
   if (process.env.NODE_ENV !== "production" && typeof document !== "undefined") {
-    warnOnUnservedElements(document, module.manifest, (msg) =>
-      console.warn(`[@secureauthcorp/embed-js] ${config.deploymentUrl}: ${msg}`),
-    );
+    warnOnUnservedElements(document, module.manifest, config.deploymentUrl);
   }
 }
 

@@ -1,10 +1,14 @@
 import type { EmbedViewManifestEntry } from "./generated/contract.js";
 
-function unservedElementMessage(tag: string, manifest: EmbedViewManifestEntry[]): string {
+function unservedElementMessage(
+  tag: string,
+  manifest: EmbedViewManifestEntry[],
+  deploymentUrl: string,
+): string {
   const count = manifest.length;
   return (
-    `<${tag}> was found on the page, but this deployment does not define it ` +
-    `(it serves ${count} embeddable element${count === 1 ? "" : "s"}). ` +
+    `[@secureauthcorp/embed-js] ${deploymentUrl}: <${tag}> was found on the page, but this ` +
+    `deployment does not define it (it serves ${count} embeddable element${count === 1 ? "" : "s"}). ` +
     `This deployment predates <${tag}>, so the tag will never upgrade and will render nothing.`
   );
 }
@@ -18,6 +22,7 @@ function unservedElementMessage(tag: string, manifest: EmbedViewManifestEntry[])
 export function warnOnUnservedElements(
   root: ParentNode,
   manifest: EmbedViewManifestEntry[],
+  deploymentUrl: string,
   warn: (msg: string) => void = (msg) => console.warn(msg),
 ): void {
   const servedTags = new Set(manifest.map((entry) => entry.tag));
@@ -28,6 +33,6 @@ export function warnOnUnservedElements(
     if (!tag.startsWith("sa-") || servedTags.has(tag)) {
       continue;
     }
-    warn(unservedElementMessage(tag, manifest));
+    warn(unservedElementMessage(tag, manifest, deploymentUrl));
   }
 }

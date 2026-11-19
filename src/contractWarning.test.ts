@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { warnOnUnservedElements } from "./contractWarning.js";
 import type { EmbedViewManifestEntry } from "./generated/contract.js";
 
+const deploymentUrl = "https://acp.example.com";
+
 const manifest = [
   { tag: "sa-self-service" },
   { tag: "sa-self-service-profile" },
@@ -13,7 +15,7 @@ describe("warnOnUnservedElements", () => {
       "<sa-self-service></sa-self-service><sa-self-service-applications></sa-self-service-applications>";
     const warn = vi.fn();
 
-    warnOnUnservedElements(document, manifest, warn);
+    warnOnUnservedElements(document, manifest, deploymentUrl, warn);
 
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain("sa-self-service-applications");
@@ -23,7 +25,7 @@ describe("warnOnUnservedElements", () => {
     document.body.innerHTML = "<sa-self-service></sa-self-service>";
     const warn = vi.fn();
 
-    warnOnUnservedElements(document, manifest, warn);
+    warnOnUnservedElements(document, manifest, deploymentUrl, warn);
 
     expect(warn).not.toHaveBeenCalled();
   });
@@ -32,8 +34,23 @@ describe("warnOnUnservedElements", () => {
     document.body.innerHTML = "<div></div><my-widget></my-widget>";
     const warn = vi.fn();
 
-    warnOnUnservedElements(document, manifest, warn);
+    warnOnUnservedElements(document, manifest, deploymentUrl, warn);
 
     expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("defaults to a complete console.warn naming both the element and the deployment", () => {
+    document.body.innerHTML =
+      "<sa-self-service-applications></sa-self-service-applications>";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+    warnOnUnservedElements(document, manifest, deploymentUrl);
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    const [message] = warnSpy.mock.calls[0] as [string];
+    expect(message).toContain("sa-self-service-applications");
+    expect(message).toContain(deploymentUrl);
+
+    warnSpy.mockRestore();
   });
 });
