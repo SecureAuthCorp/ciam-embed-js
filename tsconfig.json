@@ -6,6 +6,7 @@
     "lib": ["es2022", "dom"],
     "strict": true,
     "jsx": "react-jsx",
+    "allowJs": true,
     "declaration": true,
     "outDir": "dist",
     "resolveJsonModule": true,

@@ -1,0 +1,72 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { init } from "../loader.js";
+import type { EmbedConfig } from "../generated/contract.js";
+import { SecureAuthEmbedProvider } from "./provider.js";
+
+vi.mock("../loader.js", () => ({
+  init: vi.fn().mockResolvedValue(undefined),
+}));
+
+function makeConfig(overrides: Partial<EmbedConfig> = {}): EmbedConfig {
+  return {
+    deploymentUrl: "https://acp.example.com",
+    tenantId: "tenant-1",
+    serverId: "server-1",
+    tokenProvider: () => "token",
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.mocked(init).mockClear();
+  vi.mocked(init).mockResolvedValue(undefined);
+});
+
+describe("SecureAuthEmbedProvider", () => {
+  it("initialises once for one config identity", async () => {
+    const config = makeConfig();
+    const { rerender } = render(
+      <SecureAuthEmbedProvider config={config}>x</SecureAuthEmbedProvider>,
+    );
+    rerender(<SecureAuthEmbedProvider config={config}>x</SecureAuthEmbedProvider>);
+
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+  });
+
+  it("re-initialises when the config changes", async () => {
+    const { rerender } = render(
+      <SecureAuthEmbedProvider config={makeConfig()}>x</SecureAuthEmbedProvider>,
+    );
+    rerender(
+      <SecureAuthEmbedProvider config={makeConfig({ tenantId: "other" })}>
+        x
+      </SecureAuthEmbedProvider>,
+    );
+
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(2));
+  });
+
+  it("renders children without waiting for init — elements upgrade retroactively", () => {
+    render(
+      <SecureAuthEmbedProvider config={makeConfig()}>
+        <span>child</span>
+      </SecureAuthEmbedProvider>,
+    );
+
+    expect(screen.getByText("child")).toBeInTheDocument();
+  });
+
+  it("surfaces a failed init instead of swallowing it", async () => {
+    vi.mocked(init).mockRejectedValueOnce(new Error("boom"));
+    const onError = vi.fn();
+
+    render(
+      <SecureAuthEmbedProvider config={makeConfig()} onError={onError}>
+        x
+      </SecureAuthEmbedProvider>,
+    );
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(Error)));
+  });
+});
