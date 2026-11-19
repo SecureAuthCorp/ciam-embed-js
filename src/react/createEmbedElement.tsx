@@ -34,6 +34,8 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
     // React 19 (part of the "full custom elements support" that release shipped); on React 18
     // it sets a literal, useless `className` attribute instead. peerDependencies promises
     // `>=18`, so this is done by hand rather than left to React's own element handling.
+    // `className` wins if both are supplied: it's the React-idiomatic prop, and the one our
+    // own types (`SaEmbedElements` -> `BaseElementAttributes`) steer consumers toward.
     const domProps = className !== undefined ? { ...rest, class: className } : rest;
     const elementRef = useRef<HTMLElement | null>(null);
 

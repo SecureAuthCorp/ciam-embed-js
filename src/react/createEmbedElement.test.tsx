@@ -30,6 +30,15 @@ describe("createEmbedElement", () => {
     expect(el).toHaveClass("pane");
   });
 
+  // className wins deliberately: it's the React-idiomatic prop, and the one our own types
+  // steer consumers toward — not an artifact of spread order.
+  it("prefers className over class when both are supplied", () => {
+    const { container } = render(<SaSelfService class="legacy" className="pane" />);
+    const el = container.querySelector("sa-self-service")!;
+
+    expect(el.getAttribute("class")).toBe("pane");
+  });
+
   // custom-element events do not reach React's synthetic system
   it("delivers sa-error to onError as its detail", () => {
     const onError = vi.fn();
