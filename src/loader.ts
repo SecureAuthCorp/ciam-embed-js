@@ -44,7 +44,11 @@ export async function init(config: EmbedConfig, importer?: Importer): Promise<vo
   const module = await loadEmbed(config.deploymentUrl, importer);
   module.init(config);
 
-  if (process.env.NODE_ENV !== "production" && typeof document !== "undefined") {
+  if (
+    typeof process !== "undefined" &&
+    process.env.NODE_ENV !== "production" &&
+    typeof document !== "undefined"
+  ) {
     warnOnUnservedElements(document, module.manifest, config.deploymentUrl);
   }
 }

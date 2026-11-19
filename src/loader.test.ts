@@ -119,6 +119,24 @@ describe("init — dev-only contract warning", () => {
 
     expect(warnSpy).not.toHaveBeenCalled();
   });
+
+  it("resolves without touching process when process is undefined", async () => {
+    document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const remote = fakeRemote({
+      manifest: [{ tag: "sa-self-service" }] as unknown as EmbedViewManifestEntry[],
+    });
+    const importer = vi.fn().mockResolvedValue(remote);
+
+    vi.stubGlobal("process", undefined);
+    try {
+      await expect(init(config, importer)).resolves.toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
 });
 
 describe("getManifest", () => {
