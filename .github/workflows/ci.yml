@@ -34,3 +34,11 @@ jobs:
       - run: npm run test:react18
 
       - run: npm run build
+
+      # Catches a wrong `types` path in the exports map — tsc alone never sees it, since it
+      # typechecks the source, not the published package shape. `no-resolution` is ignored
+      # because legacy node10 resolution predates the `exports` field and cannot see subpath
+      # exports at all, regardless of how they're configured; `cjs-resolves-to-esm` is
+      # ignored because a CJS caller `require()`-ing an ESM-only package is expected to need
+      # a dynamic `import()` instead — both are inherent to an ESM-only package, not bugs.
+      - run: npx --yes @arethetypeswrong/cli --pack --ignore-rules no-resolution cjs-resolves-to-esm

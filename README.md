@@ -51,15 +51,19 @@ Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 
 Writing the custom element tags directly — without the generated React wrapper
 components — needs a typings import so the tags typecheck in JSX. Which entry to import
-depends on your JSX runtime, not your bundler:
+depends on your framework, not your React version:
 
-- **Preact, Solid, or anything else reading the classic global `JSX` namespace** (including
-  React 18, which has not yet moved off it): import `@secureauthcorp/embed-js/jsx`.
-- **React 19**, whose JSX typing lives on `React.JSX` instead of the global: import
-  `@secureauthcorp/embed-js/jsx/react`.
+- **React, either 18 or 19**: import `@secureauthcorp/embed-js/jsx/react`. It carries
+  React's own element props, so `onClick`, `ref`, and `key` work on the tags — and it's
+  correct on both majors, since it augments React 18's classic global `JSX` namespace and
+  React 19's `React.JSX` namespace alike.
+- **Preact, Solid, or another framework**: import `@secureauthcorp/embed-js/jsx`. It
+  carries the contract's own attributes and HTML globals only, deliberately with no
+  framework's props mixed in — intersect it with your framework's own element props to
+  get those.
 
 ```tsx
-import "@secureauthcorp/embed-js/jsx"; // or "@secureauthcorp/embed-js/jsx/react" for React 19
+import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for Preact, Solid, etc.
 import { init } from "@secureauthcorp/embed-js";
 
 init({
