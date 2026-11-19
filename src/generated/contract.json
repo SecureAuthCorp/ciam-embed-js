@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "views": [
+    {
+      "tag": "sa-self-service",
+      "description": "End-user self-service section (profile, security, privacy, applications)",
+      "attributes": {
+        "view": {
+          "values": [
+            "profile",
+            "security",
+            "privacy",
+            "applications"
+          ]
+        }
+      },
+      "events": [
+        "sa-ready",
+        "sa-error",
+        "sa-view-changed"
+      ],
+      "children": [
+        "sa-self-service-profile",
+        "sa-self-service-security",
+        "sa-self-service-privacy",
+        "sa-self-service-applications"
+      ],
+      "sections": [
+        "profile",
+        "security",
+        "privacy",
+        "applications"
+      ]
+    },
+    {
+      "tag": "sa-self-service-profile",
+      "description": "End-user profile pane",
+      "attributes": {},
+      "events": [
+        "sa-ready",
+        "sa-error"
+      ],
+      "sections": [
+        "header",
+        "personal-information",
+        "contact-information",
+        "preferred-language"
+      ]
+    },
+    {
+      "tag": "sa-self-service-security",
+      "description": "End-user security pane (credentials, sessions)",
+      "attributes": {},
+      "events": [
+        "sa-ready",
+        "sa-error"
+      ],
+      "sections": [
+        "header",
+        "sign-in-methods",
+        "sessions"
+      ]
+    },
+    {
+      "tag": "sa-self-service-privacy",
+      "description": "End-user privacy pane (consent & sharing — connected-application access)",
+      "attributes": {},
+      "events": [
+        "sa-ready",
+        "sa-error"
+      ],
+      "sections": [
+        "header"
+      ]
+    },
+    {
+      "tag": "sa-self-service-applications",
+      "description": "End-user application catalog pane",
+      "attributes": {},
+      "events": [
+        "sa-ready",
+        "sa-error"
+      ],
+      "sections": [
+        "header"
+      ]
+    }
+  ]
+}
