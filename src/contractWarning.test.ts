@@ -39,6 +39,21 @@ describe("warnOnUnservedElements", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("does not throw when the manifest is missing or malformed", () => {
+    document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
+    const warn = vi.fn();
+
+    expect(() =>
+      warnOnUnservedElements(
+        document,
+        undefined as unknown as EmbedViewManifestEntry[],
+        deploymentUrl,
+        warn,
+      ),
+    ).not.toThrow();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("defaults to a complete console.warn naming both the element and the deployment", () => {
     document.body.innerHTML =
       "<sa-self-service-applications></sa-self-service-applications>";

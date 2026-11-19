@@ -120,6 +120,21 @@ describe("init — dev-only contract warning", () => {
     expect(warnSpy).not.toHaveBeenCalled();
   });
 
+  it("does not reject init() when the remote module has no manifest", async () => {
+    process.env.NODE_ENV = "development";
+    document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    // A bundle stub missing `manifest` entirely — the shape an older or hand-rolled
+    // deployment could actually serve, despite `EmbedModule` typing it as required.
+    const remote = { init: vi.fn() } as unknown as EmbedModule;
+    const importer = vi.fn().mockResolvedValue(remote);
+
+    await expect(init(config, importer)).resolves.toBeUndefined();
+
+    expect(remote.init).toHaveBeenCalledTimes(1);
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   it("resolves without touching process when process is undefined", async () => {
     document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -148,5 +163,13 @@ describe("getManifest", () => {
     await expect(
       getManifest("https://acme.example.com", () => Promise.resolve(remote)),
     ).resolves.toEqual([{ tag: "sa-self-service" }]);
+  });
+
+  it("returns an empty array, not undefined, when the module has no manifest", async () => {
+    const remote = { init: vi.fn() } as unknown as EmbedModule;
+
+    await expect(
+      getManifest("https://acme.example.com", () => Promise.resolve(remote)),
+    ).resolves.toEqual([]);
   });
 });

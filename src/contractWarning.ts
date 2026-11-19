@@ -25,6 +25,14 @@ export function warnOnUnservedElements(
   deploymentUrl: string,
   warn: (msg: string) => void = (msg) => console.warn(msg),
 ): void {
+  // A dev-only cosmetic warning must never be able to throw: a remote bundle that doesn't
+  // (yet) export `manifest` is typed as `EmbedViewManifestEntry[]` but can actually be
+  // `undefined` or malformed at runtime, and `.map` on that would throw from inside a path
+  // that already did its real job (`module.init(config)` ran before this is reached).
+  if (!Array.isArray(manifest)) {
+    return;
+  }
+
   const servedTags = new Set(manifest.map((entry) => entry.tag));
   const elements = root.querySelectorAll("*");
 

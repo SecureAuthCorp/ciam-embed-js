@@ -47,7 +47,8 @@ export async function init(config: EmbedConfig, importer?: Importer): Promise<vo
   if (
     typeof process !== "undefined" &&
     process.env.NODE_ENV !== "production" &&
-    typeof document !== "undefined"
+    typeof document !== "undefined" &&
+    Array.isArray(module.manifest)
   ) {
     warnOnUnservedElements(document, module.manifest, config.deploymentUrl);
   }
@@ -58,5 +59,9 @@ export async function getManifest(
   importer?: Importer,
 ): Promise<EmbedViewManifestEntry[]> {
   const module = await loadEmbed(deploymentUrl, importer);
-  return module.manifest;
+  // `module.manifest` is typed as `EmbedViewManifestEntry[]`, but the module comes from a
+  // remote bundle this package does not control — an older deployment may not export it at
+  // all. Returning `[]` rather than `undefined` keeps the declared return type honest for
+  // every caller, not just the dev-only warning above.
+  return Array.isArray(module.manifest) ? module.manifest : [];
 }

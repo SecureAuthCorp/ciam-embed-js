@@ -20,10 +20,23 @@ jobs:
           node-version: 22.14.0
           cache: npm
 
+      # The trigger is the tag name, but `npm publish` ships whatever version is in
+      # package.json — those can silently diverge (e.g. a tag pushed without a version
+      # bump), which either republishes an already-published version (409) or publishes a
+      # version nobody tagged. Fail loudly before spending the publish attempt on it.
+      - name: Verify tag matches package.json version
+        run: |
+          pkg_version="v$(node -p "require('./package.json').version")"
+          if [ "$pkg_version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($pkg_version)."
+            exit 1
+          fi
+
       # Trusted publishing (OIDC) needs npm >= 11.5.1; the version setup-node bundles for
       # this Node release is older. No NPM_TOKEN anywhere in this workflow — `npm publish`
-      # authenticates via the id-token permission above instead.
-      - run: npm i -g npm@latest
+      # authenticates via the id-token permission above instead. Pinned, not `@latest`: this
+      # step pulls unpinned third-party code into a provenance-centred pipeline otherwise.
+      - run: npm i -g npm@12.2.3
 
       - run: npm ci
 

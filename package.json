@@ -10,7 +10,8 @@
     "url": "git+https://github.com/SecureAuthCorp/ciam-embed-js.git"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "provenance": true
   },
   "exports": {
     ".": {
@@ -34,12 +35,13 @@
     "dist"
   ],
   "scripts": {
+    "prepack": "npm run build",
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.jsx-react.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:react18": "npm install --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
+    "test:react18": "npm ci --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
     "test:jsx-react": "vitest --typecheck run --config vitest.jsx-react.config.ts",
-    "generate": "echo \"generate: not wired up yet\""
+    "generate": "node scripts/generate-components.mjs"
   },
   "peerDependencies": {
     "react": ">=18"

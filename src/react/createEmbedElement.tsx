@@ -1,12 +1,22 @@
 import { createElement, forwardRef, useCallback, useEffect, useRef } from "react";
-import type { ReactNode, RefCallback } from "react";
+import type { CSSProperties, ReactNode, Ref, RefCallback } from "react";
 import type {
   SaEmbedElements,
   SaErrorDetail,
   SaViewChangedDetail,
 } from "../generated/contract.js";
 
-export type EmbedElementProps<T extends keyof SaEmbedElements> = SaEmbedElements[T] & {
+// `style` is narrowed from the generated contract's `string | Record<string, string | number>`
+// to React's own `CSSProperties`: a string compiles against the contract type but React throws
+// "The 'style' prop expects a mapping from style properties to values, not a string" at render
+// time on both React 18 and 19, and no style applies. Narrowing the type (rather than
+// transforming a string at runtime, the way `class`/`className` is handled below) catches the
+// mistake at compile time instead of shipping a prop that is silently inert.
+export type EmbedElementProps<T extends keyof SaEmbedElements> = Omit<
+  SaEmbedElements[T],
+  "style"
+> & {
+  style?: CSSProperties;
   children?: ReactNode;
   onReady?: () => void;
   onError?: (detail: SaErrorDetail) => void;
@@ -23,20 +33,40 @@ export type EmbedElementProps<T extends keyof SaEmbedElements> = SaEmbedElements
  * component never receives `ref` through props at all (React intercepts it and warns), and
  * `peerDependencies` promises `>=18`. `forwardRef` still works on React 19, just deprecated
  * there, so one mechanism covers the whole supported range.
+ *
+ * The render function's parameter is annotated directly (`props: EmbedElementProps<T>`)
+ * rather than supplied as `forwardRef`'s own explicit type argument
+ * (`forwardRef<HTMLElement, EmbedElementProps<T>>`): `forwardRef` routes an explicit P
+ * through `PropsWithoutRef<P>`, a distributive conditional type, and `EmbedElementProps<T>`
+ * contains `Omit<SaEmbedElements[T], "style">` — an indexed access keyed by an unresolved
+ * generic `T`. That combination fails to collapse back to a plain object type, so every prop
+ * below reads as "does not exist" on a dangling `Omit<...> | Omit<...>` union. Annotating the
+ * parameter instead sidesteps `PropsWithoutRef` entirely (confirmed empirically against this
+ * exact types/react version — removing the explicit type argument is what fixes it, not the
+ * shape of `EmbedElementProps` itself).
  */
 export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
-  const EmbedElement = forwardRef<HTMLElement, EmbedElementProps<T>>(function EmbedElement(
-    props,
-    forwardedRef,
+  const EmbedElement = forwardRef(function EmbedElement(
+    props: EmbedElementProps<T>,
+    forwardedRef: Ref<HTMLElement>,
   ) {
-    const { children, onReady, onError, onViewChanged, className, ...rest } = props;
+    const { children, onReady, onError, onViewChanged, className, hidden, ...rest } = props;
     // React only translates `className` to the `class` attribute for custom elements as of
     // React 19 (part of the "full custom elements support" that release shipped); on React 18
     // it sets a literal, useless `className` attribute instead. peerDependencies promises
     // `>=18`, so this is done by hand rather than left to React's own element handling.
     // `className` wins if both are supplied: it's the React-idiomatic prop, and the one our
     // own types (`SaEmbedElements` -> `BaseElementAttributes`) steer consumers toward.
-    const domProps = className !== undefined ? { ...rest, class: className } : rest;
+    // `hidden` is handled by hand for the same reason: on a custom (dash) element, React 18
+    // serializes `hidden={false}` as the literal attribute `hidden="false"`, which HTML treats
+    // as present — and therefore true — for any attribute value. React 19 omits the attribute
+    // instead. Passing `undefined` rather than `false` is "no attribute" on both majors, so
+    // `hidden={!isOpen}` means the same thing regardless of which React the consumer is on.
+    const domProps = {
+      ...rest,
+      ...(className !== undefined ? { class: className } : {}),
+      hidden: hidden ? true : undefined,
+    };
     const elementRef = useRef<HTMLElement | null>(null);
 
     // Latest-ref pattern: read the current callback inside the handler instead of depending

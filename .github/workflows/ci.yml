@@ -41,4 +41,4 @@ jobs:
       # exports at all, regardless of how they're configured; `cjs-resolves-to-esm` is
       # ignored because a CJS caller `require()`-ing an ESM-only package is expected to need
       # a dynamic `import()` instead — both are inherent to an ESM-only package, not bugs.
-      - run: npx --yes @arethetypeswrong/cli --pack --ignore-rules no-resolution cjs-resolves-to-esm
+      - run: npx --yes @arethetypeswrong/cli@0.18.5 --pack --ignore-rules no-resolution cjs-resolves-to-esm

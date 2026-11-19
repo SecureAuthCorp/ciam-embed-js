@@ -39,6 +39,33 @@ describe("createEmbedElement", () => {
     expect(el.getAttribute("class")).toBe("pane");
   });
 
+  // React 18 serializes `hidden={false}` on a custom element as the literal attribute
+  // `hidden="false"`; HTML treats any attribute value, including that string, as present and
+  // therefore true. Our tests run on React 19, which simply omits the attribute for `false` —
+  // so this only proves the prop is handled explicitly rather than left to React's own
+  // (version-dependent) serialization; src/react/react18.smoke.test.tsx is what actually
+  // proves React 18 agrees.
+  it("does not set the hidden attribute when hidden is false", () => {
+    const { container } = render(<SaSelfService hidden={false} />);
+    const el = container.querySelector("sa-self-service")!;
+
+    expect(el.hasAttribute("hidden")).toBe(false);
+  });
+
+  it("sets the hidden attribute when hidden is true", () => {
+    const { container } = render(<SaSelfService hidden={true} />);
+    const el = container.querySelector("sa-self-service")!;
+
+    expect(el.hasAttribute("hidden")).toBe(true);
+  });
+
+  it("applies a CSSProperties style object to the element", () => {
+    const { container } = render(<SaSelfService style={{ color: "rgb(255, 0, 0)" }} />);
+    const el = container.querySelector("sa-self-service")! as HTMLElement;
+
+    expect(el.style.color).toBe("rgb(255, 0, 0)");
+  });
+
   // custom-element events do not reach React's synthetic system
   it("delivers sa-error to onError as its detail", () => {
     const onError = vi.fn();

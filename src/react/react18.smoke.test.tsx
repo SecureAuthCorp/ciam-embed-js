@@ -42,4 +42,27 @@ describe("react18 smoke test", () => {
     });
     document.body.removeChild(container);
   });
+
+  // The boundary bug this smoke config exists to catch: React 18 serializes a boolean prop on
+  // a custom (dash) element as a literal stringified attribute rather than treating it as a
+  // true HTML boolean attribute, so `hidden={false}` becomes `hidden="false"` — present, and
+  // therefore true in HTML regardless of its value. `hidden={!isOpen}` is ordinary code, and
+  // it silently inverts across our promised `react: ">=18"` range unless handled explicitly.
+  it("does not render the hidden attribute for hidden={false} under React 18", () => {
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+
+    act(() => {
+      root.render(createElement(SaSelfService, { hidden: false }));
+    });
+
+    const el = container.querySelector("sa-self-service")!;
+    expect(el.hasAttribute("hidden")).toBe(false);
+
+    act(() => {
+      root.unmount();
+    });
+    document.body.removeChild(container);
+  });
 });

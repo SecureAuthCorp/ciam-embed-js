@@ -51,19 +51,34 @@ Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 
 Writing the custom element tags directly — without the generated React wrapper
 components — needs a typings import so the tags typecheck in JSX. Which entry to import
-depends on your framework, not your React version:
+depends on how your JSX resolves `IntrinsicElements`, not just "which framework":
 
 - **React, either 18 or 19**: import `@secureauthcorp/embed-js/jsx/react`. It carries
   React's own element props, so `onClick`, `ref`, and `key` work on the tags — and it's
   correct on both majors, since it augments React 18's classic global `JSX` namespace and
   React 19's `React.JSX` namespace alike.
-- **Preact, Solid, or another framework**: import `@secureauthcorp/embed-js/jsx`. It
-  carries the contract's own attributes and HTML globals only, deliberately with no
-  framework's props mixed in — intersect it with your framework's own element props to
-  get those.
+- **Vue 3, or a framework-less `jsx: "preserve"` setup**: import
+  `@secureauthcorp/embed-js/jsx`. Both read the bare global `JSX.IntrinsicElements` that
+  this entry augments.
+- **Preact or Solid**: `@secureauthcorp/embed-js/jsx` does not work here — both resolve
+  `JSX` from their own module's namespace (`preact.JSX` / `solid-js.JSX`), never the bare
+  global, so the augmentation is never consulted. Augment their namespace directly instead,
+  using `SaEmbedElements` from the package root:
+
+  ```ts
+  import type { SaEmbedElements } from "@secureauthcorp/embed-js";
+
+  declare module "preact" {
+    namespace JSX {
+      interface IntrinsicElements extends SaEmbedElements {}
+    }
+  }
+  ```
+
+  (Swap the module name for `"solid-js"` on Solid.)
 
 ```tsx
-import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for Preact, Solid, etc.
+import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for Vue, framework-less setups
 import { init } from "@secureauthcorp/embed-js";
 
 init({
@@ -78,9 +93,10 @@ function Profile() {
 }
 ```
 
-Both entries only add type information — import the one matching your JSX runtime, never
-both in the same program (they describe the same tags with different, incompatible
-prop shapes, and a type checker that sees both at once will reject it).
+`./jsx` and `./jsx/react` only add type information — import at most one of them in the
+same program (they describe the same tags with different, incompatible prop shapes, and a
+type checker that sees both at once will reject it). The Preact/Solid recipe above doesn't
+import either entry, so it doesn't conflict with anything.
 
 ## Using `import()` directly
 
