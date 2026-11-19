@@ -35,6 +35,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:react18": "npm install --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
+    "test:jsx-react": "vitest --typecheck run --config vitest.jsx-react.config.ts",
     "generate": "echo \"generate: not wired up yet\""
   },
   "peerDependencies": {

@@ -14,5 +14,12 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // src/jsx/react.ts and its test augment the same global `JSX.IntrinsicElements` that
+  // src/jsx/index.ts does, with a different (richer) type per tag — exactly what a real
+  // consumer never has in one program, since they import one `./jsx*` entry, not both.
+  // Compiled together here, TS2320 ("cannot simultaneously extend ... not identical")
+  // is real, not a false positive, so this program excludes the react side; see
+  // tsconfig.jsx-react.json and vitest.jsx-react.config.ts for its isolated check.
+  "exclude": ["src/jsx/react.ts", "src/jsx/react.test-d.tsx", "src/jsx/react.global.test-d.tsx"]
 }

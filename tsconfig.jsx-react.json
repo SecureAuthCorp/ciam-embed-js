@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "exclude": ["src/jsx/index.ts", "src/jsx/jsx.test-d.tsx"]
+}
