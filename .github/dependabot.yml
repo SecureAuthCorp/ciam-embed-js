@@ -42,6 +42,15 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "deps"
+    # This fixture exists only to pin the bottom of peerDependencies' `react: ">=18"`. A
+    # major bump here would silently retire the floor it exists to test: test:react18 would
+    # start running against react@19 with every test still green, and the className/hidden
+    # regressions this suite catches would stop being covered with nothing signalling the loss.
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         applies-to: version-updates
