@@ -9,7 +9,7 @@ function unservedElementMessage(
   return (
     `[@secureauthcorp/embed-js] ${deploymentUrl}: <${tag}> was found on the page, but this ` +
     `deployment does not define it (it serves ${count} embeddable element${count === 1 ? "" : "s"}). ` +
-    `This deployment predates <${tag}>, so the tag will never upgrade and will render nothing.`
+    `The tag will never upgrade and will render nothing.`
   );
 }
 
