@@ -11,9 +11,9 @@ export interface SecureAuthEmbedProviderProps {
 }
 
 /**
- * A thin effect, not a suspense boundary: children render immediately and the elements inside
- * them upgrade retroactively once `init` resolves and defines the custom elements. Re-runs
- * `init` only when `config` changes identity, so pass a stable reference to init once.
+ * Not a suspense boundary: children render immediately and upgrade in place once `init`
+ * resolves and defines the custom elements. Re-runs `init` whenever `config` changes
+ * identity, so pass a stable reference rather than a new object literal each render.
  */
 export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
   const { config, children, onError } = props;

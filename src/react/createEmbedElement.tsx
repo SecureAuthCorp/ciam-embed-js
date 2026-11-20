@@ -6,12 +6,9 @@ import type {
   SaViewChangedDetail,
 } from "../generated/contract.js";
 
-// `style` is narrowed from the generated contract's `string | Record<string, string | number>`
-// to React's own `CSSProperties`: a string compiles against the contract type but React throws
-// "The 'style' prop expects a mapping from style properties to values, not a string" at render
-// time on both React 18 and 19, and no style applies. Narrowing the type (rather than
-// transforming a string at runtime, the way `class`/`className` is handled below) catches the
-// mistake at compile time instead of shipping a prop that is silently inert.
+// `style` is narrowed from the contract's `string | Record<string, string | number>` to
+// React's `CSSProperties`: a string compiles against the contract type but React throws at
+// render time on both 18 and 19 and applies no style. Narrowing catches it at compile time.
 export type EmbedElementProps<T extends keyof SaEmbedElements> = Omit<
   SaEmbedElements[T],
   "style"
@@ -24,26 +21,18 @@ export type EmbedElementProps<T extends keyof SaEmbedElements> = Omit<
 };
 
 /**
- * Wraps one contract tag as a React component. The tag renders immediately with no loading
- * gate — custom elements upgrade retroactively once the deployment's bundle defines them, so
- * there's nothing to wait for here. `sa-ready`/`sa-error`/`sa-view-changed` are DOM custom
- * events, not React synthetic events, so they're wired with addEventListener on the element.
+ * Wraps one contract tag as a React component. `sa-ready`/`sa-error`/`sa-view-changed` are
+ * DOM custom events, not React synthetic ones, so they're wired with addEventListener.
  *
- * Uses `forwardRef` rather than a plain function reading `props.ref`: on React 18 a function
- * component never receives `ref` through props at all (React intercepts it and warns), and
- * `peerDependencies` promises `>=18`. `forwardRef` still works on React 19, just deprecated
- * there, so one mechanism covers the whole supported range.
+ * Uses `forwardRef` rather than reading `props.ref`: on React 18 a function component never
+ * receives `ref` through props (React intercepts it and warns), and `peerDependencies`
+ * promises `>=18`. `forwardRef` still works (deprecated) on React 19.
  *
- * The render function's parameter is annotated directly (`props: EmbedElementProps<T>`)
- * rather than supplied as `forwardRef`'s own explicit type argument
- * (`forwardRef<HTMLElement, EmbedElementProps<T>>`): `forwardRef` routes an explicit P
- * through `PropsWithoutRef<P>`, a distributive conditional type, and `EmbedElementProps<T>`
- * contains `Omit<SaEmbedElements[T], "style">` — an indexed access keyed by an unresolved
- * generic `T`. That combination fails to collapse back to a plain object type, so every prop
- * below reads as "does not exist" on a dangling `Omit<...> | Omit<...>` union. Annotating the
- * parameter instead sidesteps `PropsWithoutRef` entirely (confirmed empirically against this
- * exact types/react version — removing the explicit type argument is what fixes it, not the
- * shape of `EmbedElementProps` itself).
+ * The render function's parameter is annotated directly rather than passed as `forwardRef`'s
+ * own explicit type argument (`forwardRef<HTMLElement, EmbedElementProps<T>>`): with the
+ * generic `T` unresolved, that form fails to collapse `PropsWithoutRef<EmbedElementProps<T>>`
+ * back to a plain object, so every prop below reads as not existing on the result. Annotating
+ * the parameter instead sidesteps `PropsWithoutRef` entirely.
  */
 export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
   const EmbedElement = forwardRef(function EmbedElement(
@@ -52,16 +41,13 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
   ) {
     const { children, onReady, onError, onViewChanged, className, hidden, ...rest } = props;
     // React only translates `className` to the `class` attribute for custom elements as of
-    // React 19 (part of the "full custom elements support" that release shipped); on React 18
-    // it sets a literal, useless `className` attribute instead. peerDependencies promises
-    // `>=18`, so this is done by hand rather than left to React's own element handling.
-    // `className` wins if both are supplied: it's the React-idiomatic prop, and the one our
-    // own types (`SaEmbedElements` -> `BaseElementAttributes`) steer consumers toward.
-    // `hidden` is handled by hand for the same reason: on a custom (dash) element, React 18
-    // serializes `hidden={false}` as the literal attribute `hidden="false"`, which HTML treats
-    // as present — and therefore true — for any attribute value. React 19 omits the attribute
-    // instead. Passing `undefined` rather than `false` is "no attribute" on both majors, so
-    // `hidden={!isOpen}` means the same thing regardless of which React the consumer is on.
+    // React 19; on React 18 it sets a literal, useless `className` attribute instead, and
+    // peerDependencies promises `>=18`, so this is done by hand. `className` wins if both
+    // are supplied, since it's the prop our own types steer consumers toward.
+    // `hidden` is handled by hand too: on a custom (dash) element, React 18 serializes
+    // `hidden={false}` as the literal attribute `hidden="false"`, which HTML treats as
+    // present (true) for any value; React 19 omits the attribute instead. Passing `undefined`
+    // for `false` means "no attribute" on both majors.
     const domProps = {
       ...rest,
       ...(className !== undefined ? { class: className } : {}),
@@ -69,9 +55,8 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
     };
     const elementRef = useRef<HTMLElement | null>(null);
 
-    // Latest-ref pattern: read the current callback inside the handler instead of depending
-    // the effect on it, so an inline arrow prop (the obvious way to write one) doesn't tear
-    // down and rebuild all three listeners on every render.
+    // Latest-ref pattern: avoids tearing down and rebuilding all three listeners on every
+    // render when the caller passes an inline arrow as a callback prop.
     const onReadyRef = useRef(onReady);
     onReadyRef.current = onReady;
     const onErrorRef = useRef(onError);

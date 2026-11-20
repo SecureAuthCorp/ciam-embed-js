@@ -2,24 +2,17 @@ import { dirname, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// peerDependencies promises `react: ">=18"`, but every other test in this repo runs on the
-// react/react-dom installed at the top level (^19). This config points every "react"/
-// "react-dom" import (and subpaths) at an isolated React 18 install instead — one with its
-// own node_modules under test/fixtures/react18, entirely separate from the root ^19 tree —
-// so the one test selected below renders through an actual React 18 runtime.
+// peerDependencies promises react >=18, but the rest of this repo runs on the root ^19
+// install. This config points "react"/"react-dom" imports at an isolated React 18 install
+// under test/fixtures/react18/node_modules instead, so the test below renders through an
+// actual React 18 runtime.
 //
-// This isn't done with npm aliases (react18@npm:react@^18) resolved via resolve.alias: React
-// 18's own package code calls `require("react")` internally (e.g. react-dom reading the
-// shared internals react exposes), and those are plain CommonJS `require` calls inside a
-// third-party dependency — Vite's resolver (and therefore resolve.alias) only sees `import`
-// statements it can statically analyze, never a dependency's own runtime `require`. Aliasing
-// bare "react"/"react-dom" to differently-named npm packages leaves every internal require
-// inside react-dom's own files still resolving "react" via plain Node resolution, which
-// hoists straight back to the real top-level react (^19) — proven empirically: it fails with
-// "Cannot read properties of undefined (reading 'ReactCurrentDispatcher')", React's own
-// cross-version guard. A real nested install sidesteps this because react-dom's internal
-// `require("react")` is satisfied by Node's own resolution finding the adjacent nested react
-// in the same node_modules directory — no interception needed.
+// Not done via an npm alias (resolve.alias to a renamed package): react-dom's own internal
+// `require("react")` calls are plain CommonJS, invisible to Vite's import-based resolver, so
+// they'd hoist straight back to the real root react (^19) and fail with "Cannot read
+// properties of undefined (reading 'ReactCurrentDispatcher')". A real nested install
+// sidesteps this because that `require("react")` resolves via plain Node resolution to the
+// adjacent nested react - no interception needed.
 const fixtureDir = resolvePath(dirname(fileURLToPath(import.meta.url)), "test/fixtures/react18");
 const reactDir = resolvePath(fixtureDir, "node_modules/react");
 const reactDomDir = resolvePath(fixtureDir, "node_modules/react-dom");

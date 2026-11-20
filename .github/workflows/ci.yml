@@ -25,20 +25,18 @@ jobs:
 
       - run: npm test
 
-      # Isolated TypeScript program for src/jsx/react.ts — it augments the same global
-      # JSX.IntrinsicElements that src/jsx/index.ts does, so nothing else typechecks it.
+      # Isolated program: src/jsx/react.ts augments the same global JSX.IntrinsicElements as
+      # src/jsx/index.ts, so nothing else typechecks it.
       - run: npm run test:jsx-react
 
-      # Nested fixture proving the react peerDependency floor (>=18): the rest of this
-      # suite runs on React 19 and cannot see a regression that only breaks React 18.
+      # Nested fixture proving the react peerDependency floor (>=18) - the rest of this suite
+      # runs on React 19 and can't see an 18-only regression.
       - run: npm run test:react18
 
       - run: npm run build
 
-      # Catches a wrong `types` path in the exports map — tsc alone never sees it, since it
-      # typechecks the source, not the published package shape. `no-resolution` is ignored
-      # because legacy node10 resolution predates the `exports` field and cannot see subpath
-      # exports at all, regardless of how they're configured; `cjs-resolves-to-esm` is
-      # ignored because a CJS caller `require()`-ing an ESM-only package is expected to need
-      # a dynamic `import()` instead — both are inherent to an ESM-only package, not bugs.
+      # Catches a wrong `types` path in the exports map, which tsc alone never sees (it
+      # typechecks source, not the published shape). The two ignored rules are inherent to an
+      # ESM-only package, not bugs: no-resolution predates the `exports` field entirely, and
+      # cjs-resolves-to-esm just means a CJS caller needs a dynamic `import()`.
       - run: npx --yes @arethetypeswrong/cli@0.18.5 --pack --ignore-rules no-resolution cjs-resolves-to-esm

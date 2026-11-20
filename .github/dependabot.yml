@@ -1,9 +1,7 @@
 version: 2
 
-# Dependabot's YAML parser supports no anchors or merge keys, so the
-# open-pull-requests-limit/labels/commit-message/groups block below is
-# repeated verbatim on every entry rather than factored out. Don't try
-# to DRY it with a YAML anchor - it will be silently ignored.
+# Dependabot's YAML parser supports no anchors or merge keys, so this block is repeated
+# verbatim per entry rather than factored out with one - a YAML anchor is silently ignored.
 
 updates:
   - package-ecosystem: "npm"
@@ -20,16 +18,13 @@ updates:
     commit-message:
       prefix: "deps"
     groups:
-      # Collapse routine minor/patch bumps into one PR per ecosystem
-      # instead of one PR per package.
       minor-and-patch:
         applies-to: version-updates
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      # Security updates default to one PR each; without applies-to:
-      # security-updates, a multi-package advisory floods the queue.
-      # No update-types filter here on purpose - a security fix may
-      # require a major bump.
+      # No update-types filter: a security fix can require a major bump. Without
+      # applies-to: security-updates, a multi-package advisory would flood the queue instead
+      # of landing as one PR.
       security:
         applies-to: security-updates
         patterns: ["*"]

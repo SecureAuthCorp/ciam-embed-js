@@ -14,10 +14,8 @@ function unservedElementMessage(
 }
 
 /**
- * Warns, once per placed element, about any `sa-*` custom element on the page that the
- * deployment's manifest does not list. A host page can place an element its deployment is
- * too old to serve; the custom element then never upgrades, so it silently renders nothing
- * and throws nothing. This turns that silence into a named warning.
+ * Warns, once per placed element, about any `sa-*` element the deployment's manifest doesn't
+ * list — otherwise it never upgrades and silently renders nothing, with no other signal why.
  */
 export function warnOnUnservedElements(
   root: ParentNode,
@@ -25,10 +23,8 @@ export function warnOnUnservedElements(
   deploymentUrl: string,
   warn: (msg: string) => void = (msg) => console.warn(msg),
 ): void {
-  // A dev-only cosmetic warning must never be able to throw: a remote bundle that doesn't
-  // (yet) export `manifest` is typed as `EmbedViewManifestEntry[]` but can actually be
-  // `undefined` or malformed at runtime, and `.map` on that would throw from inside a path
-  // that already did its real job (`module.init(config)` ran before this is reached).
+  // manifest is typed as EmbedViewManifestEntry[], but an older remote bundle may not export
+  // it; this dev-only cosmetic warning must never throw on that, since init() already ran.
   if (!Array.isArray(manifest)) {
     return;
   }

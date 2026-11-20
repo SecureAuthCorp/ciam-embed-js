@@ -59,9 +59,7 @@ export async function getManifest(
   importer?: Importer,
 ): Promise<EmbedViewManifestEntry[]> {
   const module = await loadEmbed(deploymentUrl, importer);
-  // `module.manifest` is typed as `EmbedViewManifestEntry[]`, but the module comes from a
-  // remote bundle this package does not control — an older deployment may not export it at
-  // all. Returning `[]` rather than `undefined` keeps the declared return type honest for
-  // every caller, not just the dev-only warning above.
+  // module.manifest is typed as EmbedViewManifestEntry[], but an older remote deployment may
+  // not export it - returning [] rather than undefined keeps the declared type honest.
   return Array.isArray(module.manifest) ? module.manifest : [];
 }

@@ -1,34 +1,14 @@
 name: Dependabot auto-approve
 
-# Branch protection on `main` still requires a human code-owner review before a PR can
-# merge (CODEOWNERS assigns every file to one team, which has only human members - no bot
-# or service account is on it). This workflow cannot supply that review, so it does NOT
-# make Dependabot PRs self-merging: it issues one automated approval, and a human code
-# owner still has to look at the PR and merge it.
+# Still requires a human code-owner review to merge - this only supplies one approval.
 #
-# Runs on `pull_request_target`, not `pull_request`: a `pull_request`-triggered
-# run on a PR from a fork/Dependabot gets a read-only GITHUB_TOKEN and no
-# access to repository secrets, so the PAT-based approval below would just
-# fail on an empty secret. `pull_request_target` runs in the base-repo
-# context, with secrets available - but that also means it must never check
-# out or execute anything from the PR's head ref (no actions/checkout of the
-# PR branch, no install, no build). Every step here only calls `gh` against
-# the PR's URL.
+# Must run on `pull_request_target`, not `pull_request`: the latter gets a read-only
+# token with no repository secrets on a PR from a fork/Dependabot. `pull_request_target`
+# runs with secrets available, which means nothing from the PR head may ever be checked
+# out or executed here - every step only calls `gh` against the PR's URL.
 #
-# Approves via secrets.GH_SERVICE_ACCOUNT_DEVOPS_2_PAT1, a devops
-# service-account PAT. That secret being configured on this repository is the
-# one prerequisite outside this file. (This used to also approve as
-# `github-actions[bot]` via the built-in GITHUB_TOKEN, but a second automated
-# approval was redundant, and that step additionally depended on the
-# org/repo setting "Allow GitHub Actions to approve pull requests" being
-# enabled - dropping it removes that external prerequisite along with the
-# redundant approval.) The remaining step doesn't use `continue-on-error`:
-# if the secret is missing, the run should fail visibly rather than leave a
-# PR silently one approval short for no stated reason.
-#
-# Scoped to Dependabot on both the PR author and the actor - belt-and-braces
-# so a human can't get free approvals by pushing a branch that merely claims
-# to be Dependabot's.
+# Scoped to Dependabot on both PR author and actor so a human can't get a free approval
+# by pushing a branch that merely claims to be Dependabot's.
 
 on:
   pull_request_target:
