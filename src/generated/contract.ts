@@ -41,17 +41,6 @@ export interface EmbedConfig {
   variant?: string;
   /** Applied to every <style> tag the embed injects (strict style-src CSP hosts). */
   styleNonce?: string;
-  /** Fixture responses for a preview. Supplying data is what turns preview mode on: every
-   * request is answered from these and none reach the API. For building a preview of the
-   * elements, not for production. */
-  preview?: {
-    user?: unknown;
-    sessions?: unknown[];
-    mfaSessions?: unknown[];
-    clients?: unknown;
-    applications?: unknown[];
-    environment?: unknown;
-  };
 }
 
 export interface EmbedViewManifestEntry {
