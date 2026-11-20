@@ -13,7 +13,9 @@ npm install @secureauthcorp/embed-js
 ```
 
 React users who want typed wrapper components also need `react` (`>=18`) as a peer
-dependency — already satisfied in most React apps.
+dependency — already satisfied in most React apps. That floor is about the runtime; the
+*types* need a reasonably recent `@types/react` 18 as well (18.2.8 or later) — older 18.x
+typings reject `SecureAuthEmbedProvider`'s return type with `TS2786`.
 
 ## React
 
@@ -60,10 +62,10 @@ depends on how your JSX resolves `IntrinsicElements`, not just "which framework"
 - **Vue 3, or a framework-less `jsx: "preserve"` setup**: import
   `@secureauthcorp/embed-js/jsx`. Both read the bare global `JSX.IntrinsicElements` that
   this entry augments.
-- **Preact or Solid**: `@secureauthcorp/embed-js/jsx` does not work here — both resolve
-  `JSX` from their own module's namespace (`preact.JSX` / `solid-js.JSX`), never the bare
-  global, so the augmentation is never consulted. Augment their namespace directly instead,
-  using `SaEmbedElements` from the package root:
+- **Preact**: `@secureauthcorp/embed-js/jsx` does not work here — Preact resolves `JSX`
+  from its own module's namespace (`preact.JSX`), never the bare global, so the
+  augmentation is never consulted. Augment the namespace directly instead, using
+  `SaEmbedElements` from the package root:
 
   ```ts
   import type { SaEmbedElements } from "@secureauthcorp/embed-js";
@@ -75,7 +77,22 @@ depends on how your JSX resolves `IntrinsicElements`, not just "which framework"
   }
   ```
 
-  (Swap the module name for `"solid-js"` on Solid.)
+- **Solid**: same problem, with one extra step. Solid resolves `JSX` from its own module's
+  namespace too (`solid-js.JSX`), so augment that directly — but Solid's JSX types live in
+  `solid-js/jsx-runtime`, not its root module, so a bare `declare module "solid-js"` can't
+  find anything to augment unless the root module is already loaded into the program. Add
+  an empty-import side-effect to pull it in first:
+
+  ```ts
+  import type {} from "solid-js";
+  import type { SaEmbedElements } from "@secureauthcorp/embed-js";
+
+  declare module "solid-js" {
+    namespace JSX {
+      interface IntrinsicElements extends SaEmbedElements {}
+    }
+  }
+  ```
 
 ```tsx
 import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for Vue, framework-less setups
@@ -86,7 +103,7 @@ init({
   tenantId: "my-tenant",
   serverId: "my-workspace",
   tokenProvider: () => getAccessToken(),
-});
+}).catch((error: unknown) => console.error("embed failed to load", error));
 
 function Profile() {
   return <sa-self-service view="profile" />;
@@ -94,9 +111,18 @@ function Profile() {
 ```
 
 `./jsx` and `./jsx/react` only add type information — import at most one of them in the
-same program (they describe the same tags with different, incompatible prop shapes, and a
-type checker that sees both at once will reject it). The Preact/Solid recipe above doesn't
-import either entry, so it doesn't conflict with anything.
+same program. They describe the same tags with incompatible prop shapes, but don't count on
+the type checker to catch it if you import both: the conflicting declaration is reported
+inside `node_modules/@types/react/index.d.ts`, so `skipLibCheck: true` — the setting most
+app templates use, and the setting this repo's own `tsconfig` uses — suppresses it
+entirely. With `skipLibCheck: false` you'll see `TS2320`. With it `true` (the common case),
+what you see instead depends on your React major: on React 19, the tags fail to typecheck
+(`TS2339: Property 'sa-self-service' does not exist on type 'JSX.IntrinsicElements'`); on
+React 18, there's no diagnostic at all — the framework-agnostic `./jsx` augmentation
+silently wins, you lose the very props `./jsx/react` exists to give you, and the error you
+eventually hit points at one of your own props (e.g. `onClick`) rather than at the
+duplicate import. The Preact/Solid recipes above don't import either entry, so they don't
+conflict with anything.
 
 ## Using `import()` directly
 
@@ -126,9 +152,13 @@ dev-mode warning for elements your deployment doesn't actually serve.
 - It ships **no UI**. The elements — their markup, styling, and behavior — come entirely
   from **your own deployment**, fetched from `${deploymentUrl}/embed/v1/embed.js` at
   runtime.
-- The version of this package you install says nothing about which elements, attributes,
-  or views you get. That's determined by what your deployment serves at `/embed/v1`,
-  independently of when you last upgraded this package.
+- At runtime, the version of this package you install says nothing about which elements,
+  attributes, or views you get — plain tags work this way, since that's determined by what
+  your deployment serves at `/embed/v1`, independently of when you last upgraded this
+  package. The *typed* surface — the generated React components and `BaseElementAttributes`
+  — is different: both are frozen at whatever your installed version shipped, so an
+  element or attribute a newer deployment serves is a type error until you upgrade the
+  package to match.
 - This package contacts **no SecureAuth-operated host**. Every URL it ever requests is
   derived from the `deploymentUrl` you pass in — there is no default, fallback, or
   telemetry endpoint pointing anywhere else. If you self-host, nothing here phones home.
