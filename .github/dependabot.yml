@@ -17,6 +17,9 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "deps"
+    # assignees routes dependency PRs to one person without making them a CODEOWNERS
+    # entry for these files - CODEOWNERS deliberately keeps the team as owner instead.
+    assignees: ["ksroda-sa"]
     groups:
       minor-and-patch:
         applies-to: version-updates
@@ -42,6 +45,7 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "deps"
+    assignees: ["ksroda-sa"]
     # This fixture exists only to pin the bottom of peerDependencies' `react: ">=18"`. A
     # major bump here would silently retire the floor it exists to test: test:react18 would
     # start running against react@19 with every test still green, and the className/hidden
@@ -72,6 +76,7 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: "deps"
+    assignees: ["ksroda-sa"]
     groups:
       minor-and-patch:
         applies-to: version-updates
