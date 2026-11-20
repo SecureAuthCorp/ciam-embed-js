@@ -1,11 +1,9 @@
-// Runs only under `npm run test:react18` (vitest.react18.config.ts), which redirects
-// "react"/"react-dom" to an isolated React 18 install. Every other test in this repo runs on
-// React 19 — peerDependencies promises `react: ">=18"`, and React 19 is the release that
-// shipped full custom-elements support, so the bottom of our supported range was otherwise
-// completely unverified. Renders directly with react-dom's own `createRoot` rather than
-// `@testing-library/react`, whose own internal `require("react-dom")` is a plain CommonJS
-// call that bypasses Vite's resolver (and so this config's redirect) entirely — see
-// vitest.react18.config.ts for why that rules out aliasing as a fix.
+// Runs under `npm run test:react18` (vitest.react18.config.ts), which redirects
+// "react"/"react-dom" to an isolated React 18 install. Renders directly with react-dom's own
+// `createRoot` rather than `@testing-library/react`, whose own internal
+// `require("react-dom")` is a plain CommonJS call that bypasses Vite's resolver (and so this
+// config's redirect) entirely — see vitest.react18.config.ts for why that rules out aliasing
+// as a fix.
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";

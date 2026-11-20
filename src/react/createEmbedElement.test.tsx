@@ -40,11 +40,7 @@ describe("createEmbedElement", () => {
   });
 
   // React 18 serializes `hidden={false}` on a custom element as the literal attribute
-  // `hidden="false"`; HTML treats any attribute value, including that string, as present and
-  // therefore true. Our tests run on React 19, which simply omits the attribute for `false` —
-  // so this only proves the prop is handled explicitly rather than left to React's own
-  // (version-dependent) serialization; src/react/react18.smoke.test.tsx is what actually
-  // proves React 18 agrees.
+  // `hidden="false"`, which HTML treats as present (true) regardless of value.
   it("does not set the hidden attribute when hidden is false", () => {
     const { container } = render(<SaSelfService hidden={false} />);
     const el = container.querySelector("sa-self-service")!;

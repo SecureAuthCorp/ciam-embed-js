@@ -7,10 +7,6 @@
 // not anything imports it), which classic mode prefers over the bare global whenever one is
 // in scope. `@jsx __notReact__.createElement` points classic mode at a namespace name that
 // resolves to nothing, so it falls through to the one namespace this file actually augments.
-// This is exactly the gap that made a lookup-style assertion (`JSX.IntrinsicElements[...]`)
-// pass regardless of whether real `<tag />` usage would typecheck: a plain type lookup
-// walks ordinary scope resolution and finds the augmentation either way, so it can't catch
-// a case where literal JSX itself never consults that namespace.
 import { describe, it } from "vitest";
 import "./index.js";
 
