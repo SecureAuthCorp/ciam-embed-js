@@ -1,3 +1,11 @@
+# Prerequisites configured outside this repository - this workflow alone does not enforce
+# them:
+#   - A "npm-publish" GitHub Environment exists on this repository with required reviewers,
+#     so `environment: npm-publish` below pauses the job for human approval before any of its
+#     steps run.
+#   - The npm trusted-publisher configuration for this package is bound to that same
+#     "npm-publish" environment, so a token minted outside of an approved run of this
+#     environment cannot publish.
 name: Publish
 
 on:
@@ -12,13 +20,28 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: npm-publish
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22.14.0
           cache: npm
+
+      # Shallow checkout can't see main's history, so fetch it explicitly. Anyone with
+      # write access can push a branch, bump the version, and tag it - without this check
+      # that tag would build and publish code that never went through branch protection
+      # or CODEOWNERS review.
+      - name: Verify tagged commit is on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Commit $GITHUB_SHA (tag $GITHUB_REF_NAME) is not on main. Refusing to publish a commit that bypassed branch protection and review."
+            exit 1
+          fi
 
       # The trigger is the tag name, but `npm publish` ships package.json's version - those
       # can silently diverge. Fail loudly here rather than 409 or publish an untagged version.
