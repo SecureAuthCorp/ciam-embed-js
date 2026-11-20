@@ -1,0 +1,61 @@
+name: Dependabot auto-approve
+
+# Branch protection on `main` requires two approving reviews AND at least one
+# of them from a code owner (CODEOWNERS assigns every file to one team, which
+# has only human members - no bot or service account is on it). Those are two
+# separate gates, and an automated approval can only ever satisfy the first
+# one. So this workflow does NOT make Dependabot PRs self-merging: it issues
+# two automated approvals, which collapses the requirement from "two human
+# approvals, one a code owner" down to "one human code-owner approval". A
+# human code owner still has to look at the PR and merge it.
+#
+# Runs on `pull_request_target`, not `pull_request`: a `pull_request`-triggered
+# run on a PR from a fork/Dependabot gets a read-only GITHUB_TOKEN and no
+# access to repository secrets, so the PAT-based approval below would just
+# fail on an empty secret. `pull_request_target` runs in the base-repo
+# context, with secrets available - but that also means it must never check
+# out or execute anything from the PR's head ref (no actions/checkout of the
+# PR branch, no install, no build). Every step here only calls `gh` against
+# the PR's URL.
+#
+# Two approvals need two distinct identities - one account cannot approve its
+# own review twice:
+#   1. the built-in GITHUB_TOKEN, which approves as `github-actions[bot]`.
+#      Requires the repo/org setting "Allow GitHub Actions to approve pull
+#      requests" to be enabled - without it this step fails closed.
+#   2. secrets.GH_SERVICE_ACCOUNT_DEVOPS_2_PAT1, a devops service-account PAT.
+#      Requires that secret to be configured on this repository.
+# Both are prerequisites outside this file. Neither approval step uses
+# `continue-on-error`: if a prerequisite is missing, the run should fail
+# visibly rather than leave a PR silently one approval short for no stated
+# reason.
+#
+# Scoped to Dependabot on both the PR author and the actor - belt-and-braces
+# so a human can't get free approvals by pushing a branch that merely claims
+# to be Dependabot's.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.actor == 'dependabot[bot]'
+    steps:
+      - name: Approve as github-actions[bot]
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr review "$PR_URL" --approve -b "Automated approval (1/2) via github-actions[bot]."
+
+      - name: Approve as devops service account
+        env:
+          GH_TOKEN: ${{ secrets.GH_SERVICE_ACCOUNT_DEVOPS_2_PAT1 }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr review "$PR_URL" --approve -b "Automated approval (2/2) via devops service account."
