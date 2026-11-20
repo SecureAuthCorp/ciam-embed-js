@@ -1,2 +1,8 @@
 # Every file in this repo requires review from the owning team.
 * @SecureAuthCorp/team-eng-ciam-ui-write
+
+# CODEOWNERS applies the last matching rule, so these must stay below the catch-all above - reordering alphabetically would silently undo this routing.
+
+# Dependency manifests and lockfiles — Dependabot PRs route here
+**/package.json @ksroda-sa
+**/package-lock.json @ksroda-sa
