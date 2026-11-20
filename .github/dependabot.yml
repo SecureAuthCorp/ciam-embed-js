@@ -1,35 +1,79 @@
 version: 2
 
+# Dependabot's YAML parser supports no anchors or merge keys, so the
+# open-pull-requests-limit/labels/commit-message/groups block below is
+# repeated verbatim on every entry rather than factored out. Don't try
+# to DRY it with a YAML anchor - it will be silently ignored.
+
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     cooldown:
       default-days: 7
       semver-major-days: 30
       semver-minor-days: 7
       semver-patch-days: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Collapse routine minor/patch bumps into one PR per ecosystem
+      # instead of one PR per package.
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      # Security updates default to one PR each; without applies-to:
+      # security-updates, a multi-package advisory floods the queue.
+      # No update-types filter here on purpose - a security fix may
+      # require a major bump.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: "npm"
     directory: "/test/fixtures/react18"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     cooldown:
       default-days: 7
       semver-major-days: 30
       semver-minor-days: 7
       semver-patch-days: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     cooldown:
       default-days: 7
       semver-major-days: 30
       semver-minor-days: 7
       semver-patch-days: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
