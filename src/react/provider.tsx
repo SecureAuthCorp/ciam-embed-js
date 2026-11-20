@@ -12,19 +12,40 @@ export interface SecureAuthEmbedProviderProps {
 
 /**
  * Not a suspense boundary: children render immediately and upgrade in place once `init`
- * resolves and defines the custom elements. Re-runs `init` whenever `config` changes
- * identity, so pass a stable reference rather than a new object literal each render.
+ * resolves and defines the custom elements. Re-runs `init` when the config's *values*
+ * change, not when a fresh-but-equal object literal is passed in — an inline literal is
+ * the natural way to write this, so re-initialising on identity alone would re-init on
+ * every render of the host component.
  */
 export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
   const { config, children, onError } = props;
+  const { tokenProvider, ...rest } = config;
+
   const onErrorRef = useRef(onError);
   onErrorRef.current = onError;
 
+  const tokenProviderRef = useRef(tokenProvider);
+  tokenProviderRef.current = tokenProvider;
+
+  // One stable identity for the lifetime of the component — the remote always gets this
+  // same function, which delegates to whatever `tokenProvider` the latest render supplied.
+  const stableTokenProviderRef = useRef<EmbedConfig["tokenProvider"]>(() =>
+    tokenProviderRef.current(),
+  );
+
+  // Config has no stable identity of its own (the README's primary example is an inline
+  // literal), so the effect keys on a serialisation of its non-function values instead.
+  const configKey = JSON.stringify(rest);
+
   useEffect(() => {
-    init(config).catch((error: unknown) => {
-      onErrorRef.current?.(error);
-    });
-  }, [config]);
+    init({ ...rest, tokenProvider: stableTokenProviderRef.current }).catch(
+      (error: unknown) => {
+        onErrorRef.current?.(error);
+      },
+    );
+    // Deliberately keyed on configKey alone: it already tracks every value in `rest`, and
+    // the token provider ref is stable for the component's lifetime.
+  }, [configKey]);
 
   return children;
 }

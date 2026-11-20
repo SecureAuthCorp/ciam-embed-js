@@ -32,17 +32,23 @@ Wrap the part of your app that uses the elements in `SecureAuthEmbedProvider`, t
 render a component:
 
 ```tsx
+import { useMemo } from "react";
 import { SecureAuthEmbedProvider, SaSelfService } from "@secureauthcorp/embed-js/react";
 
 function App() {
+  const config = useMemo(
+    () => ({
+      deploymentUrl: "https://acp.example.com",
+      tenantId: "my-tenant",
+      serverId: "my-workspace",
+      tokenProvider: () => getAccessToken(),
+    }),
+    [],
+  );
+
   return (
     <SecureAuthEmbedProvider
-      config={{
-        deploymentUrl: "https://acp.example.com",
-        tenantId: "my-tenant",
-        serverId: "my-workspace",
-        tokenProvider: () => getAccessToken(),
-      }}
+      config={config}
       onError={(error) => console.error("embed failed to load", error)}
     >
       <SaSelfService view="profile" onReady={() => console.log("ready")} />
@@ -54,6 +60,12 @@ function App() {
 The provider triggers the load and `init` call as an effect; it does not block or gate
 its children. Elements render immediately and upgrade in place once the deployment's
 bundle defines them — there's no loading state to wait for.
+
+The provider only re-initialises when the config's *values* change, not when a fresh
+object is passed — an inline literal (skipping the `useMemo` above) works correctly too,
+it just re-evaluates the comparison every render. `useMemo` (or hoisting the config
+outside the component) is still the clearer way to write it when the config doesn't
+depend on props or state.
 
 Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 `SaSelfServicePrivacy`, `SaSelfServiceApplications`.

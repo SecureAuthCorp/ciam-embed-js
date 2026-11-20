@@ -47,6 +47,43 @@ describe("SecureAuthEmbedProvider", () => {
     await waitFor(() => expect(init).toHaveBeenCalledTimes(2));
   });
 
+  it("does not re-initialise on a re-render with a fresh-but-equal inline config literal", async () => {
+    const { rerender } = render(
+      <SecureAuthEmbedProvider config={makeConfig()}>x</SecureAuthEmbedProvider>,
+    );
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <SecureAuthEmbedProvider config={makeConfig()}>x</SecureAuthEmbedProvider>,
+    );
+
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+  });
+
+  it("does not re-initialise on a changed tokenProvider identity alone, but calls the newest one", async () => {
+    const first = vi.fn().mockReturnValue("first-token");
+    const second = vi.fn().mockReturnValue("second-token");
+    const { rerender } = render(
+      <SecureAuthEmbedProvider config={makeConfig({ tokenProvider: first })}>
+        x
+      </SecureAuthEmbedProvider>,
+    );
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <SecureAuthEmbedProvider config={makeConfig({ tokenProvider: second })}>
+        x
+      </SecureAuthEmbedProvider>,
+    );
+
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+
+    const remoteTokenProvider = vi.mocked(init).mock.calls[0][0].tokenProvider;
+    expect(remoteTokenProvider()).toBe("second-token");
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+  });
+
   it("renders children without waiting for init — elements upgrade retroactively", () => {
     render(
       <SecureAuthEmbedProvider config={makeConfig()}>
