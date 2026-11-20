@@ -8,6 +8,8 @@ export interface EmbedModule {
 
 export type Importer = (url: string) => Promise<EmbedModule>;
 
+// Both directives are required: without either, a bundler tries to resolve this runtime URL
+// at build time, and the failure shows up in a consumer's build, not in anything here.
 const importModule: Importer = (url: string) =>
   import(/* @vite-ignore */ /* webpackIgnore: true */ url) as Promise<EmbedModule>;
 
@@ -31,6 +33,8 @@ export function loadEmbed(
   let pending = moduleCache.get(url);
   if (!pending) {
     pending = importer(url).catch((cause: unknown) => {
+      // Without this, a transient failure caches a rejected promise forever and every retry
+      // just replays the original error instead of re-fetching.
       moduleCache.delete(url);
       throw new Error(`Failed to load embed bundle from ${url}`, { cause });
     });
@@ -44,6 +48,8 @@ export async function init(config: EmbedConfig, importer?: Importer): Promise<vo
   const module = await loadEmbed(config.deploymentUrl, importer);
   module.init(config);
 
+  // `process` is not a browser global - without this guard an unbundled (CDN) consumer
+  // throws here and rejects `init()`, even though `module.init(config)` already succeeded.
   if (
     typeof process !== "undefined" &&
     process.env.NODE_ENV !== "production" &&
