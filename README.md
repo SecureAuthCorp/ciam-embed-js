@@ -6,6 +6,15 @@ This package bundles no UI. At runtime it `import()`s a bundle from **your own
 deployment**, which is the thing that actually defines the custom elements and renders
 them. This package only knows how to find that bundle and hand it your config.
 
+## Documentation
+
+Start with the [embedded components overview](https://docs.secureauth.com/iam/embedded-components)
+for the full picture. From there:
+
+- [Quickstart](https://docs.secureauth.com/iam/embed-quickstart) — get a working embed end to end
+- [TypeScript and frameworks](https://docs.secureauth.com/iam/embed-typescript) — React, Vue, Preact, Solid setup
+- [Element reference](https://docs.secureauth.com/iam/embed-element-reference) — every element, attribute, and event
+
 ## Install
 
 ```bash
@@ -158,7 +167,9 @@ dev-mode warning for elements your deployment doesn't actually serve.
   package. The *typed* surface — the generated React components and `BaseElementAttributes`
   — is different: both are frozen at whatever your installed version shipped, so an
   element or attribute a newer deployment serves is a type error until you upgrade the
-  package to match.
+  package to match. For the full list of elements, attributes, and events — which this
+  README doesn't duplicate — see the
+  [element reference](https://docs.secureauth.com/iam/embed-element-reference).
 - This package contacts **no SecureAuth-operated host**. Every URL it ever requests is
   derived from the `deploymentUrl` you pass in — there is no default, fallback, or
   telemetry endpoint pointing anywhere else. If you self-host, nothing here phones home.
