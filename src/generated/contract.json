@@ -85,5 +85,29 @@
         "header"
       ]
     }
-  ]
+  ],
+  "configFields": [
+    "deploymentUrl",
+    "tenantId",
+    "serverId",
+    "tokenProvider",
+    "theme",
+    "sections",
+    "variant",
+    "styleNonce"
+  ],
+  "eventDetailUnions": {
+    "SaErrorDetail.type": [
+      "unauthorized",
+      "forbidden",
+      "error",
+      "reauthentication_required"
+    ],
+    "SaViewChangedDetail.view": [
+      "profile",
+      "security",
+      "privacy",
+      "applications"
+    ]
+  }
 }
