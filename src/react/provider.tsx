@@ -15,7 +15,13 @@ export interface SecureAuthEmbedProviderProps {
  * resolves and defines the custom elements. Re-runs `init` when the config's *values*
  * change, not when a fresh-but-equal object literal is passed in — an inline literal is
  * the natural way to write this, so re-initialising on identity alone would re-init on
- * every render of the host component.
+ * every render of the host component. `config.tokenProvider` is reached through a stable
+ * wrapper and never factors into that comparison, so swapping only the token source
+ * doesn't force a re-init either — and since the underlying bundle requests a token once
+ * and reuses it until a request fails authorisation, if the signed-in person changes
+ * while this component stays mounted, the elements can keep showing the previous
+ * session's data. Give the provider a `key` that changes with the identity (e.g.
+ * `key={userId}`) to force a remount when that happens.
  */
 export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
   const { config, children, onError } = props;

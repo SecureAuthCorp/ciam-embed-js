@@ -67,6 +67,16 @@ it just re-evaluates the comparison every render. `useMemo` (or hoisting the con
 outside the component) is still the clearer way to write it when the config doesn't
 depend on props or state.
 
+When the signed-in person changes while the provider stays mounted — an account
+switcher or an impersonation flow, for example — give it a `key` that changes with the
+identity. The elements request a token once and reuse it until a request fails
+authorisation, so without a new `key` the provider has no way to tell that a different
+person is now signed in:
+
+```tsx
+<SecureAuthEmbedProvider key={userId} config={config}>
+```
+
 Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 `SaSelfServicePrivacy`, `SaSelfServiceApplications`.
 
