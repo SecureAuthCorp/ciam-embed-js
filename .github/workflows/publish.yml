@@ -30,6 +30,18 @@ jobs:
             exit 1
           fi
 
+      # A major version is a promise about which embed route a consumer gets. Let it drift
+      # from the route the loader actually requests and a publish ships a version number
+      # that lies about compatibility. 0.x is the pre-release line and exempt.
+      - name: Verify major version matches the embed route
+        run: |
+          major="$(node -p "require('./package.json').version.split('.')[0]")"
+          route_version="$(grep -oE '/embed/v[0-9]+/' src/loader.ts | head -1 | grep -oE '[0-9]+')"
+          if [ "$major" -ge 1 ] && [ "$major" != "$route_version" ]; then
+            echo "::error::package.json major version ($major) does not match the embed route in src/loader.ts (/embed/v$route_version/)."
+            exit 1
+          fi
+
       # Trusted publishing (OIDC) needs npm >= 11.5.1, newer than what setup-node bundles for
       # this Node release. Pinned, not `@latest`, to avoid pulling unpinned code into a
       # provenance-centred pipeline. No NPM_TOKEN: publish authenticates via id-token above.
