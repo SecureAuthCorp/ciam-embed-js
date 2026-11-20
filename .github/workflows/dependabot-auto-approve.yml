@@ -1,12 +1,10 @@
 name: Dependabot auto-approve
 
-# Branch protection on `main` requires two approving reviews AND at least one
-# of them from a code owner (CODEOWNERS assigns every file to one team, which
-# has only human members - no bot or service account is on it). Those are two
-# separate gates, and an automated approval can only ever satisfy the first
-# one. So this workflow does NOT make Dependabot PRs self-merging: it issues
-# one automated approval, plus one human approval which must come from a code
-# owner. A human code owner still has to look at the PR and merge it.
+# Branch protection on `main` still requires a human code-owner review before a PR can
+# merge (CODEOWNERS assigns every file to one team, which has only human members - no bot
+# or service account is on it). This workflow cannot supply that review, so it does NOT
+# make Dependabot PRs self-merging: it issues one automated approval, and a human code
+# owner still has to look at the PR and merge it.
 #
 # Runs on `pull_request_target`, not `pull_request`: a `pull_request`-triggered
 # run on a PR from a fork/Dependabot gets a read-only GITHUB_TOKEN and no
@@ -18,9 +16,8 @@ name: Dependabot auto-approve
 # the PR's URL.
 #
 # Approves via secrets.GH_SERVICE_ACCOUNT_DEVOPS_2_PAT1, a devops
-# service-account PAT - the pattern already in use elsewhere in this
-# organisation. That secret being configured on this repository is the one
-# prerequisite outside this file. (This used to also approve as
+# service-account PAT. That secret being configured on this repository is the
+# one prerequisite outside this file. (This used to also approve as
 # `github-actions[bot]` via the built-in GITHUB_TOKEN, but a second automated
 # approval was redundant, and that step additionally depended on the
 # org/repo setting "Allow GitHub Actions to approve pull requests" being

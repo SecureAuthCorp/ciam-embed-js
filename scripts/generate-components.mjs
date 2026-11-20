@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Generates src/react/generated/components.tsx from src/generated/contract.json: one typed
-// React component per view the contract publishes. Internal views never reach this script —
-// the contract generator has already excluded them by the time it reads contract.json.
+// React component per view in contract.json.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
