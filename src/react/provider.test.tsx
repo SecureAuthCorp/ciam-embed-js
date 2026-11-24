@@ -106,4 +106,27 @@ describe("SecureAuthEmbedProvider", () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(Error)));
   });
+
+  it("does not report a failed init after unmount", async () => {
+    let reject!: (error: unknown) => void;
+    vi.mocked(init).mockReturnValueOnce(
+      new Promise<void>((_, rej) => {
+        reject = rej;
+      }),
+    );
+    const onError = vi.fn();
+
+    const { unmount } = render(
+      <SecureAuthEmbedProvider config={makeConfig()} onError={onError}>
+        x
+      </SecureAuthEmbedProvider>,
+    );
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+
+    unmount();
+    reject(new Error("boom"));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(onError).not.toHaveBeenCalled();
+  });
 });

@@ -20,8 +20,8 @@ export interface SecureAuthEmbedProviderProps {
  * doesn't force a re-init either — and since the underlying bundle requests a token once
  * and reuses it until a request fails authorisation, if the signed-in person changes
  * while this component stays mounted, the elements can keep showing the previous
- * session's data. Give the provider a `key` that changes with the identity (e.g.
- * `key={userId}`) to force a remount when that happens.
+ * session's data. Give the provider a `key` that changes with the identity or the
+ * `deploymentUrl` (e.g. `key={userId}`) to force a remount — that is how to switch either safely.
  */
 export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
   const { config, children, onError } = props;
@@ -44,11 +44,15 @@ export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
   const configKey = JSON.stringify(rest);
 
   useEffect(() => {
+    let cancelled = false;
     init({ ...rest, tokenProvider: stableTokenProviderRef.current }).catch(
       (error: unknown) => {
-        onErrorRef.current?.(error);
+        if (!cancelled) onErrorRef.current?.(error);
       },
     );
+    return () => {
+      cancelled = true;
+    };
     // Deliberately keyed on configKey alone: it already tracks every value in `rest`, and
     // the token provider ref is stable for the component's lifetime.
   }, [configKey]);
