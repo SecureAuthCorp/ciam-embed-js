@@ -22,9 +22,12 @@ npm install @secureauthcorp/embed-js
 ```
 
 React users who want typed wrapper components also need `react` (`>=18`) as a peer
-dependency — already satisfied in most React apps. That floor is about the runtime; the
-*types* need a reasonably recent `@types/react` 18 as well (18.2.8 or later) — older 18.x
-typings reject `SecureAuthEmbedProvider`'s return type with `TS2786`.
+dependency — already satisfied in most React apps.
+
+The types need **TypeScript 5.1 or later** and, for the React entries, **`@types/react`
+18.2.8 or later**. Older versions of either reject `SecureAuthEmbedProvider` with `TS2786`.
+Set `moduleResolution` to `bundler`, `node16` or `nodenext`: the entry points are only
+reachable through the package's `exports` map.
 
 ## React
 
