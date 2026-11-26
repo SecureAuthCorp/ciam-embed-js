@@ -21,6 +21,19 @@ export function resetEmbedModuleCache(): void {
 }
 
 function embedBundleUrl(deploymentUrl: string): string {
+  let parsed: URL | undefined;
+  try {
+    parsed = new URL(deploymentUrl);
+  } catch {
+    // Reported below with the value that was passed.
+  }
+  // A relative or empty value would resolve against this module's own URL, and any other
+  // scheme (data:, blob:, javascript:) would import code that isn't a deployment at all.
+  if (!parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+    throw new TypeError(
+      `[@secureauthcorp/embed-js] deploymentUrl must be an absolute http(s) URL, got ${JSON.stringify(deploymentUrl)}`,
+    );
+  }
   return `${deploymentUrl.replace(/\/+$/, "")}/embed/v1/embed.js`;
 }
 
@@ -39,7 +52,12 @@ export function loadEmbed(
   deploymentUrl: string,
   importer: Importer = importModule,
 ): Promise<EmbedModule> {
-  const url = embedBundleUrl(deploymentUrl);
+  let url: string;
+  try {
+    url = embedBundleUrl(deploymentUrl);
+  } catch (error) {
+    return Promise.reject(error);
+  }
 
   let pending = moduleCache.get(url);
   if (!pending) {

@@ -69,6 +69,18 @@ describe("init", () => {
     );
   });
 
+  it.each(["", "acme.example.com", "/relative", "data:text/javascript,export{}"])(
+    "rejects %j as a deploymentUrl without importing anything",
+    async (deploymentUrl) => {
+      const importer = vi.fn();
+
+      await expect(init({ ...config, deploymentUrl }, importer)).rejects.toThrow(
+        "deploymentUrl must be an absolute http(s) URL",
+      );
+      expect(importer).not.toHaveBeenCalled();
+    },
+  );
+
   it("retries a failed load instead of caching the failure", async () => {
     const importer = vi
       .fn()
