@@ -33,6 +33,10 @@ jobs:
       # runs on React 19 and can't see an 18-only regression.
       - run: npm run test:react18
 
+      # A consumer project on the oldest TypeScript and @types/react the README promises,
+      # typechecking the packed tarball - the rest of this suite runs on the newest of both.
+      - run: npm run test:types-floor
+
       - run: npm run build
 
       # Catches a wrong `types` path in the exports map, which tsc alone never sees (it

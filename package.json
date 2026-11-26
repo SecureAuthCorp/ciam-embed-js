@@ -41,6 +41,7 @@
     "test": "vitest run",
     "test:react18": "npm ci --ignore-scripts --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
     "test:jsx-react": "vitest --typecheck run --config vitest.jsx-react.config.ts",
+    "test:types-floor": "node scripts/test-types-floor.mjs",
     "generate": "node scripts/generate-components.mjs"
   },
   "peerDependencies": {

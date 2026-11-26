@@ -1,0 +1,11 @@
+{
+  "name": "types-floor-fixture",
+  "private": true,
+  "description": "A consumer project on the oldest TypeScript and @types/react this package supports, used only by test:types-floor to prove the published declarations typecheck there. Versions are exact: moving either one moves the floor the README documents. The package itself is installed from a fresh `npm pack` by that script, not listed here, so only what ships is visible. @types/scheduler is pinned because @types/react 18.2.8 asks for any version and the current one no longer has the scheduler/tracing module it imports.",
+  "type": "module",
+  "devDependencies": {
+    "@types/react": "18.2.8",
+    "@types/scheduler": "0.16.8",
+    "typescript": "5.1.6"
+  }
+}
