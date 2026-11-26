@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  // The build-time counterpart of tsconfig.jsx-react.json: emits dist/jsx/react.js and its
+  // .d.ts in a program that never sees src/jsx/index.ts, so the two files' conflicting
+  // `declare global` augmentations (TS2320) never land in the same compile. Scoped to this
+  // one file via "files" rather than "include": the only output this pass needs to produce
+  // is src/jsx/react.ts itself; anything it pulls in for types (e.g. generated/contract.ts)
+  // gets re-emitted identically to the main build's output, which is harmless.
+  "include": [],
+  "files": ["src/jsx/react.ts"],
+  "exclude": ["src/jsx/index.ts"]
+}

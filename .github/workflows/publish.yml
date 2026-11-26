@@ -1,0 +1,118 @@
+# Prerequisites configured outside this repository - this workflow alone does not enforce
+# them:
+#   - A "npm-publish" GitHub Environment exists on this repository with required reviewers,
+#     so `environment: npm-publish` below pauses the publish job for human approval before
+#     any of its steps run.
+#   - The npm trusted-publisher configuration for this package is bound to that same
+#     "npm-publish" environment, so a token minted outside of an approved run of this
+#     environment cannot publish.
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  # Runs every third-party package (installs, tests, build) without an OIDC token, so none of
+  # them can mint the credential npm accepts. Its only output is the tarball.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+
+      # Anyone with write access can push a branch, bump the version, and tag it - without
+      # this check that tag would build and publish code that never went through branch
+      # protection or CODEOWNERS review.
+      - name: Verify tagged commit is on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Commit $GITHUB_SHA (tag $GITHUB_REF_NAME) is not on main. Refusing to publish a commit that bypassed branch protection and review."
+            exit 1
+          fi
+
+      # The trigger is the tag name, but `npm publish` ships package.json's version - those
+      # can silently diverge. Fail loudly here rather than 409 or publish an untagged version.
+      - name: Verify tag matches package.json version
+        run: |
+          pkg_version="v$(node -p "require('./package.json').version")"
+          if [ "$pkg_version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version ($pkg_version)."
+            exit 1
+          fi
+
+      # A major version is a promise about which embed route a consumer gets. Let it drift
+      # from the route the loader actually requests and a publish ships a version number
+      # that lies about compatibility. 0.x is the pre-release line and exempt.
+      - name: Verify major version matches the embed route
+        run: |
+          major="$(node -p "require('./package.json').version.split('.')[0]")"
+          route_version="$(grep -oE '/embed/v[0-9]+/' src/loader.ts | head -1 | grep -oE '[0-9]+')"
+          if [ "$major" -ge 1 ] && [ "$major" != "$route_version" ]; then
+            echo "::error::package.json major version ($major) does not match the embed route in src/loader.ts (/embed/v$route_version/)."
+            exit 1
+          fi
+
+      # No install scripts: an install script could still rewrite dist/ before it is packed.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      - run: npm run test:jsx-react
+
+      - run: npm run test:react18
+
+      - run: npm run build
+
+      - run: npm pack --ignore-scripts
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package
+          path: "*.tgz"
+          if-no-files-found: error
+
+  # Holds the OIDC token and runs no code from this repository or its dependencies - only
+  # the pinned npm CLI publishing the tarball the build job produced.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+
+      # Trusted publishing (OIDC) needs npm >= 11.5.1, newer than what setup-node bundles for
+      # this Node release. Pinned, not `@latest`, to avoid pulling unpinned code into a
+      # provenance-centred pipeline. No NPM_TOKEN: publish authenticates via id-token above.
+      - run: npm i -g npm@12.2.3
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package
+
+      # Without --tag, a prerelease such as v1.1.0-rc.1 would become `latest` and every new
+      # install would get it.
+      - name: Publish
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) dist_tag=next ;;
+            *) dist_tag=latest ;;
+          esac
+          npm publish ./*.tgz --ignore-scripts --provenance --tag "$dist_tag"

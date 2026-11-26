@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.14.0
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      - run: npm run typecheck
+
+      - run: npm test
+
+      # Isolated program: src/jsx/react.ts augments the same global JSX.IntrinsicElements as
+      # src/jsx/index.ts, so nothing else typechecks it.
+      - run: npm run test:jsx-react
+
+      # Nested fixture proving the react peerDependency floor (>=18) - the rest of this suite
+      # runs on React 19 and can't see an 18-only regression.
+      - run: npm run test:react18
+
+      - run: npm run build
+
+      # Catches a wrong `types` path in the exports map, which tsc alone never sees (it
+      # typechecks source, not the published shape). The two ignored rules are inherent to an
+      # ESM-only package, not bugs: no-resolution predates the `exports` field entirely, and
+      # cjs-resolves-to-esm just means a CJS caller needs a dynamic `import()`.
+      - run: npx --yes @arethetypeswrong/cli@0.18.5 --pack --ignore-rules no-resolution cjs-resolves-to-esm

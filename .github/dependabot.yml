@@ -1,0 +1,87 @@
+version: 2
+
+# Dependabot's YAML parser supports no anchors or merge keys, so this block is repeated
+# verbatim per entry rather than factored out with one - a YAML anchor is silently ignored.
+
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    # assignees routes dependency PRs to one person without making them a CODEOWNERS
+    # entry for these files - CODEOWNERS deliberately keeps the team as owner instead.
+    assignees: ["ksroda-sa"]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      # No update-types filter: a security fix can require a major bump. Without
+      # applies-to: security-updates, a multi-package advisory would flood the queue instead
+      # of landing as one PR.
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "npm"
+    directory: "/test/fixtures/react18"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+      semver-minor-days: 7
+      semver-patch-days: 3
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    assignees: ["ksroda-sa"]
+    # This fixture exists only to pin the bottom of peerDependencies' `react: ">=18"`. A
+    # major bump here would silently retire the floor it exists to test: test:react18 would
+    # start running against react@19 with every test still green, and the className/hidden
+    # regressions this suite catches would stop being covered with nothing signalling the loss.
+    ignore:
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    # Only `default-days` here: the semver-specific cooldowns above are rejected for the
+    # github-actions ecosystem, which has no semver contract to key them off.
+    cooldown:
+      default-days: 7
+    labels: ["dependencies"]
+    commit-message:
+      prefix: "deps"
+    assignees: ["ksroda-sa"]
+    groups:
+      minor-and-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
