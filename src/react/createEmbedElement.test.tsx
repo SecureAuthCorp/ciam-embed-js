@@ -22,6 +22,15 @@ describe("createEmbedElement", () => {
     expect(ref.current).toBe(document.querySelector("sa-self-service"));
   });
 
+  it("runs the cleanup a callback ref returns", () => {
+    const cleanup = vi.fn();
+    const { unmount } = render(<SaSelfService ref={() => cleanup} />);
+
+    unmount();
+
+    expect(cleanup).toHaveBeenCalledTimes(1);
+  });
+
   it("renders its tag with contract attributes passed through", () => {
     const { container } = render(<SaSelfService view="profile" className="pane" />);
     const el = container.querySelector("sa-self-service")!;

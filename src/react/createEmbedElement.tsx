@@ -68,7 +68,10 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(tag: T) {
       (node) => {
         elementRef.current = node;
         if (typeof forwardedRef === "function") {
-          forwardedRef(node);
+          // React 19 runs a returned cleanup instead of calling the ref with null; dropping it
+          // here would skip the caller's cleanup entirely.
+          const cleanup = forwardedRef(node);
+          return typeof cleanup === "function" ? cleanup : undefined;
         } else if (forwardedRef) {
           forwardedRef.current = node;
         }

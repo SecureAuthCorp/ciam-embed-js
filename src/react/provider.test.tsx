@@ -60,6 +60,33 @@ describe("SecureAuthEmbedProvider", () => {
     await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
   });
 
+  it("does not re-initialise when equal config values arrive in a different key order", async () => {
+    const { rerender } = render(
+      <SecureAuthEmbedProvider
+        config={makeConfig({ sections: { "sa-self-service": { a: true, b: false } } })}
+      >
+        x
+      </SecureAuthEmbedProvider>,
+    );
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <SecureAuthEmbedProvider
+        config={{
+          sections: { "sa-self-service": { b: false, a: true } },
+          serverId: "server-1",
+          tenantId: "tenant-1",
+          deploymentUrl: "https://acp.example.com",
+          tokenProvider: () => "token",
+        }}
+      >
+        x
+      </SecureAuthEmbedProvider>,
+    );
+
+    await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
+  });
+
   it("does not re-initialise on a changed tokenProvider identity alone, but calls the newest one", async () => {
     const first = vi.fn().mockReturnValue("first-token");
     const second = vi.fn().mockReturnValue("second-token");
@@ -105,6 +132,17 @@ describe("SecureAuthEmbedProvider", () => {
     );
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.any(Error)));
+  });
+
+  it("logs a failed init when no onError is given", async () => {
+    const error = new Error("boom");
+    vi.mocked(init).mockRejectedValueOnce(error);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    render(<SecureAuthEmbedProvider config={makeConfig()}>x</SecureAuthEmbedProvider>);
+
+    await waitFor(() => expect(errorSpy).toHaveBeenCalledWith(error));
+    errorSpy.mockRestore();
   });
 
   it("does not report a failed init after unmount", async () => {
