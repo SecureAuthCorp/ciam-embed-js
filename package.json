@@ -39,7 +39,7 @@
     "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.build.jsx-react.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:react18": "npm ci --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
+    "test:react18": "npm ci --ignore-scripts --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
     "test:jsx-react": "vitest --typecheck run --config vitest.jsx-react.config.ts",
     "generate": "node scripts/generate-components.mjs"
   },
