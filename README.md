@@ -77,6 +77,10 @@ person is now signed in:
 <SecureAuthEmbedProvider key={userId} config={config}>
 ```
 
+A `key` does not help with `deploymentUrl`: custom elements are registered page-wide, so
+once one deployment's bundle has defined the tags, another deployment's bundle cannot
+replace them. Use one deployment per page load.
+
 Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 `SaSelfServicePrivacy`, `SaSelfServiceApplications`.
 
@@ -90,9 +94,22 @@ depends on how your JSX resolves `IntrinsicElements`, not just "which framework"
   React's own element props, so `onClick`, `ref`, and `key` work on the tags — and it's
   correct on both majors, since it augments React 18's classic global `JSX` namespace and
   React 19's `React.JSX` namespace alike.
-- **Vue 3, or a framework-less `jsx: "preserve"` setup**: import
-  `@secureauthcorp/embed-js/jsx`. Both read the bare global `JSX.IntrinsicElements` that
-  this entry augments.
+- **A framework-less `jsx: "preserve"` setup**: import `@secureauthcorp/embed-js/jsx`. It
+  reads the bare global `JSX.IntrinsicElements` that this entry augments.
+- **Vue 3 TSX** (`jsxImportSource: "vue"`, the standard setup): `@secureauthcorp/embed-js/jsx`
+  does not work here — Vue resolves `JSX` from `vue/jsx-runtime`, never the bare global.
+  Augment that namespace directly, as for Preact below:
+
+  ```ts
+  import type { SaEmbedElements } from "@secureauthcorp/embed-js";
+
+  declare module "vue/jsx-runtime" {
+    namespace JSX {
+      interface IntrinsicElements extends SaEmbedElements {}
+    }
+  }
+  ```
+
 - **Preact**: `@secureauthcorp/embed-js/jsx` does not work here — Preact resolves `JSX`
   from its own module's namespace (`preact.JSX`), never the bare global, so the
   augmentation is never consulted. Augment the namespace directly instead, using
@@ -126,7 +143,7 @@ depends on how your JSX resolves `IntrinsicElements`, not just "which framework"
   ```
 
 ```tsx
-import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for Vue, framework-less setups
+import "@secureauthcorp/embed-js/jsx/react"; // or "@secureauthcorp/embed-js/jsx" for framework-less setups
 import { init } from "@secureauthcorp/embed-js";
 
 init({
@@ -152,7 +169,7 @@ what you see instead depends on your React major: on React 19, the tags fail to 
 React 18, there's no diagnostic at all — the framework-agnostic `./jsx` augmentation
 silently wins, you lose the very props `./jsx/react` exists to give you, and the error you
 eventually hit points at one of your own props (e.g. `onClick`) rather than at the
-duplicate import. The Preact/Solid recipes above don't import either entry, so they don't
+duplicate import. The Vue/Preact/Solid recipes above don't import either entry, so they don't
 conflict with anything.
 
 ## Using `import()` directly
@@ -176,7 +193,8 @@ embed.init({
 Prefer this when you want zero dependency on this package — e.g. a non-npm project, or
 a bundler/CSP setup where adding another package to resolve is more friction than typing
 one URL. Prefer the package when you want the types, the React components, or the
-dev-mode warning for elements your deployment doesn't actually serve.
+dev-mode warning for elements your deployment doesn't actually serve. That warning checks
+the elements on the page when `init` resolves; an element rendered later is not checked.
 
 ## What this package does and does not do
 
@@ -195,6 +213,8 @@ dev-mode warning for elements your deployment doesn't actually serve.
 - This package contacts **no SecureAuth-operated host**. Every URL it ever requests is
   derived from the `deploymentUrl` you pass in — there is no default, fallback, or
   telemetry endpoint pointing anywhere else. If you self-host, nothing here phones home.
+- `deploymentUrl` must be an absolute `http(s)` URL, and it is code you load: the bundle
+  it serves runs with your page's privileges. Never build it from user input.
 
 ## License
 
