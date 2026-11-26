@@ -39,6 +39,26 @@ describe("warnOnUnservedElements", () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it("warns once per tag, not once per element", () => {
+    document.body.innerHTML =
+      "<sa-self-service-applications></sa-self-service-applications>".repeat(3);
+    const warn = vi.fn();
+
+    warnOnUnservedElements(document, manifest, deploymentUrl, warn);
+
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a tag that is already registered as a custom element", () => {
+    customElements.define("sa-host-widget", class extends HTMLElement {});
+    document.body.innerHTML = "<sa-host-widget></sa-host-widget>";
+    const warn = vi.fn();
+
+    warnOnUnservedElements(document, manifest, deploymentUrl, warn);
+
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it("does not throw when the manifest is missing or malformed", () => {
     document.body.innerHTML = "<sa-self-service-applications></sa-self-service-applications>";
     const warn = vi.fn();

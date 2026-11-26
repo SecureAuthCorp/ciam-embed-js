@@ -14,8 +14,10 @@ function unservedElementMessage(
 }
 
 /**
- * Warns, once per placed element, about any `sa-*` element the deployment's manifest doesn't
- * list — otherwise it never upgrades and silently renders nothing, with no other signal why.
+ * Warns, once per tag, about any `sa-*` element on the page that the deployment's manifest
+ * doesn't list and that no bundle has registered — otherwise it never upgrades and silently
+ * renders nothing, with no other signal why. Only elements present at the time of the call
+ * are checked.
  */
 export function warnOnUnservedElements(
   root: ParentNode,
@@ -30,13 +32,19 @@ export function warnOnUnservedElements(
   }
 
   const servedTags = new Set(manifest.map((entry) => entry.tag));
+  const unservedTags = new Set<string>();
   const elements = root.querySelectorAll("*");
 
   for (let i = 0; i < elements.length; i++) {
     const tag = elements[i]!.tagName.toLowerCase();
-    if (!tag.startsWith("sa-") || servedTags.has(tag)) {
-      continue;
+    // A registered tag upgrades whatever the manifest says: it may be a deployment element
+    // the manifest leaves out, or the host's own `sa-` element.
+    if (tag.startsWith("sa-") && !servedTags.has(tag) && !customElements.get(tag)) {
+      unservedTags.add(tag);
     }
+  }
+
+  for (const tag of unservedTags) {
     warn(unservedElementMessage(tag, manifest, deploymentUrl));
   }
 }
