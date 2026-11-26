@@ -24,6 +24,17 @@ function embedBundleUrl(deploymentUrl: string): string {
   return `${deploymentUrl.replace(/\/+$/, "")}/embed/v1/embed.js`;
 }
 
+function isDevelopment(): boolean {
+  // Bundlers replace the literal `process.env.NODE_ENV` but do not define `process`, so a
+  // `typeof process` guard is always false in a browser build. Reading it directly lets the
+  // replacement happen; the catch covers an unbundled (CDN) load, where `process` is missing.
+  try {
+    return process.env.NODE_ENV !== "production";
+  } catch {
+    return false;
+  }
+}
+
 export function loadEmbed(
   deploymentUrl: string,
   importer: Importer = importModule,
@@ -48,11 +59,8 @@ export async function init(config: EmbedConfig, importer?: Importer): Promise<vo
   const module = await loadEmbed(config.deploymentUrl, importer);
   module.init(config);
 
-  // `process` is not a browser global - without this guard an unbundled (CDN) consumer
-  // throws here and rejects `init()`, even though `module.init(config)` already succeeded.
   if (
-    typeof process !== "undefined" &&
-    process.env.NODE_ENV !== "production" &&
+    isDevelopment() &&
     typeof document !== "undefined" &&
     Array.isArray(module.manifest)
   ) {
