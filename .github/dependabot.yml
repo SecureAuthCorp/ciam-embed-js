@@ -20,6 +20,11 @@ updates:
     # assignees routes dependency PRs to one person without making them a CODEOWNERS
     # entry for these files - CODEOWNERS deliberately keeps the team as owner instead.
     assignees: ["ksroda-sa"]
+    # Typings for the Node that CI and the publish job run (node-version in the workflows):
+    # a newer major would type APIs that runtime doesn't have.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         applies-to: version-updates
@@ -63,6 +68,9 @@ updates:
       security:
         applies-to: security-updates
         patterns: ["*"]
+
+  # No entry for /test/fixtures/types-floor: its exact versions are the documented floor,
+  # so nothing there should move without a deliberate README change.
 
   - package-ecosystem: "github-actions"
     directory: "/"
