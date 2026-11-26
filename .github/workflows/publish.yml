@@ -74,6 +74,8 @@ jobs:
 
       - run: npm run test:react18
 
+      - run: npm run test:types-floor
+
       - run: npm run build
 
       - run: npm pack --ignore-scripts
