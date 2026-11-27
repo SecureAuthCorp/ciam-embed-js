@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": "src" },
   // Builds every entry point except src/jsx/react.ts, which conflicts with src/jsx/index.ts
   // in the same program (see tsconfig.json) and gets its own pass in
   // tsconfig.build.jsx-react.json instead. Test files (including *.test-d.tsx type tests)

@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": { "rootDir": "src" },
   // The build-time counterpart of tsconfig.jsx-react.json: emits dist/jsx/react.js and its
   // .d.ts in a program that never sees src/jsx/index.ts, so the two files' conflicting
   // `declare global` augmentations (TS2320) never land in the same compile. Scoped to this
