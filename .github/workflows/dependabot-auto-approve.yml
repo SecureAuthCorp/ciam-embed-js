@@ -1,21 +1,18 @@
 name: Dependabot auto-approve
 
-# Still requires a human code-owner review to merge - this only supplies one approval.
+# Supplies one of the required approvals; a code-owner review is still needed to merge.
 #
-# Must run on `pull_request_target`, not `pull_request`: the latter gets a read-only
-# token with no repository secrets on a PR from a fork/Dependabot. `pull_request_target`
-# runs with secrets available, which means nothing from the PR head may ever be checked
-# out or executed here - every step only calls `gh` against the PR's URL.
+# Runs on `pull_request`: on a Dependabot PR it gets Dependabot secrets and nothing from the
+# PR is checked out or executed - the only step calls `gh` against the PR's URL.
 #
-# Scoped to Dependabot on both PR author and actor so a human can't get a free approval
-# by pushing a branch that merely claims to be Dependabot's.
+# Scoped to Dependabot on both PR author and actor, so a branch that merely claims to be
+# Dependabot's gets no approval.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
-permissions:
-  pull-requests: write
+permissions: {}
 
 jobs:
   approve:
@@ -24,8 +21,8 @@ jobs:
       github.event.pull_request.user.login == 'dependabot[bot]' &&
       github.actor == 'dependabot[bot]'
     steps:
-      - name: Approve as devops service account
+      - name: Approve
         env:
           GH_TOKEN: ${{ secrets.GH_SERVICE_ACCOUNT_DEVOPS_2_PAT1 }}
           PR_URL: ${{ github.event.pull_request.html_url }}
-        run: gh pr review "$PR_URL" --approve -b "Automated approval via devops service account."
+        run: gh pr review "$PR_URL" --approve -b "Automated approval of a Dependabot update."
