@@ -71,6 +71,42 @@ export interface SaEventMap {
   "sa-view-changed": CustomEvent<SaViewChangedDetail>;
 }
 
+/** An element as `querySelector` and `createElement` return it: `addEventListener` knows
+ * the events its tag fires. */
+export interface SaEmbedElement<E extends keyof SaEventMap = keyof SaEventMap>
+  extends HTMLElement {
+  addEventListener<K extends E>(
+    type: K,
+    listener: (this: SaEmbedElement<E>, ev: SaEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions
+  ): void;
+  addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: SaEmbedElement<E>, ev: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | AddEventListenerOptions
+  ): void;
+  addEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions
+  ): void;
+  removeEventListener<K extends E>(
+    type: K,
+    listener: (this: SaEmbedElement<E>, ev: SaEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions
+  ): void;
+  removeEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: SaEmbedElement<E>, ev: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | EventListenerOptions
+  ): void;
+}
+
 /**
  * HTML global attributes, valid on any element. Deliberately enumerated rather than an
  * open index signature: a catch-all would also swallow misspelled contract attributes,
@@ -138,4 +174,14 @@ export interface SaEmbedElements {
   "sa-self-service-applications": {
     // no attributes
   } & BaseElementAttributes;
+}
+
+declare global {
+  interface HTMLElementTagNameMap {
+    "sa-self-service": SaEmbedElement<"sa-ready" | "sa-error" | "sa-view-changed">;
+    "sa-self-service-profile": SaEmbedElement<"sa-ready" | "sa-error">;
+    "sa-self-service-security": SaEmbedElement<"sa-ready" | "sa-error">;
+    "sa-self-service-privacy": SaEmbedElement<"sa-ready" | "sa-error">;
+    "sa-self-service-applications": SaEmbedElement<"sa-ready" | "sa-error">;
+  }
 }
