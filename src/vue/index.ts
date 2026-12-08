@@ -5,3 +5,5 @@ export type {
   EmbedElementProps,
 } from "./createEmbedElement.js";
 export * from "./generated/components.js";
+export { SecureAuthEmbedProvider } from "./provider.js";
+export type { SecureAuthEmbedProviderProps } from "./provider.js";
