@@ -43,6 +43,13 @@ try {
 }
 
 const tsc = resolve(fixture, "node_modules/.bin/tsc");
-for (const project of ["tsconfig.bundler.json", "tsconfig.node16.json"]) {
+// The Vue check is its own program: Vue 3.3 still declares a global JSX namespace, which
+// clashes with React's in one program the way no single-framework app ever sees.
+for (const project of [
+  "tsconfig.bundler.json",
+  "tsconfig.node16.json",
+  "tsconfig.vue.bundler.json",
+  "tsconfig.vue.node16.json",
+]) {
   execFileSync(tsc, ["-p", project], { cwd: fixture, stdio: "inherit" });
 }

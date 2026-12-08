@@ -33,8 +33,12 @@ jobs:
       # runs on React 19 and can't see an 18-only regression.
       - run: npm run test:react18
 
-      # A consumer project on the oldest TypeScript and @types/react the README promises,
-      # typechecking the packed tarball - the rest of this suite runs on the newest of both.
+      # Nested fixture proving the vue peerDependency floor (>=3.3) - the rest of this suite
+      # runs on Vue 3.5.
+      - run: npm run test:vue33
+
+      # A consumer project on the oldest TypeScript, @types/react and Vue the README promises,
+      # typechecking the packed tarball - the rest of this suite runs on the newest of each.
       - run: npm run test:types-floor
 
       - run: npm run build

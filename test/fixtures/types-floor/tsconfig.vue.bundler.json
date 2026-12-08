@@ -1,0 +1,6 @@
+{
+  "extends": "./tsconfig.bundler.json",
+  "compilerOptions": { "jsx": "preserve" },
+  "include": ["src/vue.ts"],
+  "exclude": []
+}
