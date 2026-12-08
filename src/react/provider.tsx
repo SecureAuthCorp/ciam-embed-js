@@ -1,16 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";
+import { configKey as toConfigKey } from "../configKey.js";
 import { init } from "../loader.js";
 import type { EmbedConfig } from "../generated/contract.js";
-
-function sortKeys(_key: string, value: unknown): unknown {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    return value;
-  }
-  return Object.fromEntries(
-    Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-  );
-}
 
 export interface SecureAuthEmbedProviderProps {
   config: EmbedConfig;
@@ -50,10 +42,7 @@ export function SecureAuthEmbedProvider(props: SecureAuthEmbedProviderProps) {
     tokenProviderRef.current(),
   );
 
-  // Config has no stable identity of its own (an inline literal is a natural way to pass
-  // it), so the effect keys on a serialisation of its non-function values instead. Keys are
-  // sorted so that the same values built in a different order don't re-initialise.
-  const configKey = JSON.stringify(rest, sortKeys);
+  const configKey = toConfigKey(rest);
 
   useEffect(() => {
     let cancelled = false;
