@@ -22,6 +22,10 @@
       "types": "./dist/react/index.d.ts",
       "default": "./dist/react/index.js"
     },
+    "./vue": {
+      "types": "./dist/vue/index.d.ts",
+      "default": "./dist/vue/index.js"
+    },
     "./jsx": {
       "types": "./dist/jsx/index.d.ts",
       "default": "./dist/jsx/index.js"
@@ -40,15 +44,20 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:react18": "npm ci --ignore-scripts --prefix test/fixtures/react18 && vitest run --config vitest.react18.config.ts",
+    "test:vue33": "npm ci --ignore-scripts --prefix test/fixtures/vue33 && vitest run --config vitest.vue33.config.ts",
     "test:jsx-react": "vitest --typecheck run --config vitest.jsx-react.config.ts",
     "test:types-floor": "node scripts/test-types-floor.mjs",
     "generate": "node scripts/generate-components.mjs"
   },
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "vue": ">=3.3"
   },
   "peerDependenciesMeta": {
     "react": {
+      "optional": true
+    },
+    "vue": {
       "optional": true
     }
   },
@@ -63,6 +72,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
   }
 }
