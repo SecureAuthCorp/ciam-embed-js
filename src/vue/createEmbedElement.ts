@@ -1,5 +1,5 @@
-import { defineComponent, h, onBeforeUnmount, onMounted, shallowRef } from "vue";
-import type { DefineComponent, StyleValue } from "vue";
+import { defineComponent, h } from "vue";
+import type { DefineComponent, StyleValue, VNode } from "vue";
 import type {
   SaEmbedElements,
   SaErrorDetail,
@@ -41,29 +41,29 @@ export function createEmbedElement<T extends keyof SaEmbedElements>(
     name: tag,
     emits: ["ready", "error", "viewChanged"],
     setup(_props, { emit, slots }) {
-      const element = shallowRef<HTMLElement | null>(null);
-
       const handleReady = () => emit("ready");
       const handleError = (event: Event) =>
         emit("error", (event as CustomEvent<SaErrorDetail>).detail);
       const handleViewChanged = (event: Event) =>
         emit("viewChanged", (event as CustomEvent<SaViewChangedDetail>).detail);
 
-      onMounted(() => {
-        const el = element.value!;
-        el.addEventListener("sa-ready", handleReady);
-        el.addEventListener("sa-error", handleError);
-        el.addEventListener("sa-view-changed", handleViewChanged);
-      });
+      // Element vnode hooks, not onMounted: they run before insertion, and a pending <Suspense>
+      // defers onMounted and refs but not these.
+      const listen = ({ el }: VNode) => {
+        const element = el as HTMLElement;
+        element.addEventListener("sa-ready", handleReady);
+        element.addEventListener("sa-error", handleError);
+        element.addEventListener("sa-view-changed", handleViewChanged);
+      };
+      const unlisten = ({ el }: VNode) => {
+        const element = el as HTMLElement;
+        element.removeEventListener("sa-ready", handleReady);
+        element.removeEventListener("sa-error", handleError);
+        element.removeEventListener("sa-view-changed", handleViewChanged);
+      };
 
-      onBeforeUnmount(() => {
-        const el = element.value!;
-        el.removeEventListener("sa-ready", handleReady);
-        el.removeEventListener("sa-error", handleError);
-        el.removeEventListener("sa-view-changed", handleViewChanged);
-      });
-
-      return () => h(tag, { ref: element }, slots.default?.());
+      return () =>
+        h(tag, { onVnodeBeforeMount: listen, onVnodeBeforeUnmount: unlisten }, slots.default?.());
     },
   });
 

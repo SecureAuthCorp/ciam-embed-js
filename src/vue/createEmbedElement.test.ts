@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createApp, h, nextTick, ref } from "vue";
+import { Suspense, createApp, defineComponent, h, nextTick, ref } from "vue";
 import type { App, Ref } from "vue";
 import { createEmbedElement } from "./createEmbedElement.js";
 
@@ -98,6 +98,69 @@ describe("createEmbedElement (vue)", () => {
     el.dispatchEvent(new CustomEvent("sa-error", { detail: { type: "forbidden" } }));
 
     expect(onError).toHaveBeenCalledWith({ type: "forbidden" });
+  });
+
+  it("delivers events an already-defined element dispatches while it connects", () => {
+    customElements.define(
+      "sa-self-service-privacy",
+      class extends HTMLElement {
+        connectedCallback() {
+          this.dispatchEvent(new CustomEvent("sa-ready"));
+        }
+      },
+    );
+    const SaSelfServicePrivacy = createEmbedElement("sa-self-service-privacy");
+    const onReady = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    app = createApp({ render: () => h(SaSelfServicePrivacy, { onReady }) });
+    app.mount(host);
+
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it("unmounts inside a pending Suspense boundary without throwing", () => {
+    const Pending = defineComponent({
+      async setup() {
+        await new Promise(() => {});
+        return () => null;
+      },
+    });
+    const host = document.createElement("div");
+    document.body.append(host);
+    app = createApp({
+      render: () => h(Suspense, null, { default: () => h("div", [h(SaSelfService), h(Pending)]) }),
+    });
+    app.mount(host);
+
+    expect(() => app!.unmount()).not.toThrow();
+    app = undefined;
+  });
+
+  it("delivers events once a Suspense boundary resolves", async () => {
+    let resolve!: () => void;
+    const pending = new Promise<void>((r) => (resolve = r));
+    const Async = defineComponent({
+      async setup() {
+        await pending;
+        return () => null;
+      },
+    });
+    const onReady = vi.fn();
+    const host = document.createElement("div");
+    document.body.append(host);
+    app = createApp({
+      render: () =>
+        h(Suspense, null, { default: () => h("div", [h(SaSelfService, { onReady }), h(Async)]) }),
+    });
+    app.mount(host);
+    resolve();
+    await new Promise((r) => setTimeout(r));
+    const el = host.querySelector("sa-self-service")!;
+
+    el.dispatchEvent(new CustomEvent("sa-ready"));
+
+    expect(onReady).toHaveBeenCalledTimes(1);
   });
 
   it("does not leak listener props onto the element", () => {
