@@ -22,7 +22,8 @@ npm install @secureauthcorp/embed-js
 ```
 
 React users who want typed wrapper components also need `react` (`>=18`) as a peer
-dependency — already satisfied in most React apps.
+dependency — already satisfied in most React apps. Vue users who want them need `vue`
+(`>=3.3`), already satisfied in Vue 3 apps.
 
 The types need **TypeScript 5.1 or later** and, for the React entries, **`@types/react`
 18.2.8 or later**. Older versions of either reject `SecureAuthEmbedProvider` with `TS2786`.
@@ -87,6 +88,117 @@ replace them. Use one deployment per page load.
 Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
 `SaSelfServicePrivacy`, `SaSelfServiceApplications`.
 
+## Vue
+
+Wrap the part of your app that uses the elements in `SecureAuthEmbedProvider`, then
+render a component:
+
+```vue
+<script setup lang="ts">
+import { SecureAuthEmbedProvider, SaSelfService } from "@secureauthcorp/embed-js/vue";
+
+const config = {
+  deploymentUrl: "https://acp.example.com",
+  tenantId: "my-tenant",
+  serverId: "my-workspace",
+  tokenProvider: () => getAccessToken(),
+};
+</script>
+
+<template>
+  <SecureAuthEmbedProvider
+    :config="config"
+    @error="(error) => console.error('embed failed to load', error)"
+  >
+    <SaSelfService
+      view="profile"
+      @ready="() => console.log('ready')"
+      @error="(detail) => console.error(detail.type)"
+    />
+  </SecureAuthEmbedProvider>
+</template>
+```
+
+It behaves like the React provider:
+
+- It doesn't block or gate its children. Elements render immediately and upgrade in place
+  once the deployment's bundle defines them.
+- It only re-initialises when the config's *values* change, so a config built inline or in
+  a `computed` works without re-initialising on every render.
+- Give it a `:key` that changes with the signed-in person (`:key="userId"`) to switch
+  identity, for the same reason as the React `key` above. A `:key` doesn't help with
+  `deploymentUrl`: use one deployment per page load.
+- It initialises in the browser only, so it's safe in Nuxt and other server-rendered apps:
+  the server renders the tags, and the bundle loads after hydration.
+
+The components emit `ready`, `error` (with the `sa-error` detail) and `view-changed` (with
+the `sa-view-changed` detail). They render the element themselves, so you don't need
+`compilerOptions.isCustomElement`. You do need it if you write the `sa-*` tags directly in
+your templates:
+
+```ts
+// vite.config.ts
+vue({ template: { compilerOptions: { isCustomElement: (tag) => tag.startsWith("sa-") } } })
+```
+
+Other generated components: `SaSelfServiceProfile`, `SaSelfServiceSecurity`,
+`SaSelfServicePrivacy`, `SaSelfServiceApplications`.
+
+## Angular
+
+There are no Angular components in this package: the tags work in Angular templates
+directly. The recipe below needs Angular 19 or later. Allow custom elements in the
+components that use them:
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from "@angular/core";
+import type { SaErrorDetail } from "@secureauthcorp/embed-js";
+
+@Component({
+  selector: "app-account",
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<sa-self-service [attr.view]="view" (sa-error)="onError($event)" />`,
+})
+export class AccountComponent {
+  view = "security";
+
+  onError(event: Event) {
+    const { type } = (event as CustomEvent<SaErrorDetail>).detail;
+    console.error("embed error", type);
+  }
+}
+```
+
+Bind attributes with `[attr.view]`, not `[view]`: the elements read their attributes, and
+`[view]` sets a JavaScript property they ignore.
+
+Call `init` once when the app starts. Don't return its promise from the initializer, so
+the app doesn't wait for the bundle to load, and skip it on the server if you use Angular
+SSR:
+
+```ts
+// app.config.ts
+import { ApplicationConfig, inject, PLATFORM_ID, provideAppInitializer } from "@angular/core";
+import { isPlatformBrowser } from "@angular/common";
+import { init } from "@secureauthcorp/embed-js";
+import { AuthService } from "./auth.service";
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAppInitializer(() => {
+      if (!isPlatformBrowser(inject(PLATFORM_ID))) return;
+      const auth = inject(AuthService);
+      init({
+        deploymentUrl: "https://acp.example.com",
+        tenantId: "my-tenant",
+        serverId: "my-workspace",
+        tokenProvider: () => auth.getAccessToken(),
+      }).catch((error: unknown) => console.error("embed failed to load", error));
+    }),
+  ],
+};
+```
+
 ## Plain tags
 
 Writing the custom element tags directly — without the generated React wrapper
@@ -99,8 +211,9 @@ depends on how your JSX resolves `IntrinsicElements`, not just "which framework"
   React 19's `React.JSX` namespace alike.
 - **A framework-less `jsx: "preserve"` setup**: import `@secureauthcorp/embed-js/jsx`. It
   reads the bare global `JSX.IntrinsicElements` that this entry augments.
-- **Vue 3 TSX** (`jsxImportSource: "vue"`, the standard setup): `@secureauthcorp/embed-js/jsx`
-  does not work here — Vue resolves `JSX` from `vue/jsx-runtime`, never the bare global.
+- **Vue 3 TSX** (`jsxImportSource: "vue"`, the standard setup): the components from
+  `@secureauthcorp/embed-js/vue` (see [Vue](#vue)) are typed already. For the plain tags,
+  `@secureauthcorp/embed-js/jsx` does not work here — Vue resolves `JSX` from `vue/jsx-runtime`, never the bare global.
   Augment that namespace directly, as for Preact below:
 
   ```ts
@@ -178,8 +291,8 @@ conflict with anything.
 ## Using `import()` directly
 
 `init`, `loadEmbed`, and `getManifest` all resolve to `/embed/v1/embed.js` under the
-`deploymentUrl` you pass — that's all this package does. If you don't need React, the
-generated components, or the typed custom-element tags, you can skip this package
+`deploymentUrl` you pass — that's all this package does. If you don't need the generated
+React or Vue components, or the typed custom-element tags, you can skip this package
 entirely and `import()` that URL yourself:
 
 ```ts
@@ -195,7 +308,7 @@ embed.init({
 
 Prefer this when you want zero dependency on this package — e.g. a non-npm project, or
 a bundler/CSP setup where adding another package to resolve is more friction than typing
-one URL. Prefer the package when you want the types, the React components, or the
+one URL. Prefer the package when you want the types, the React or Vue components, or the
 dev-mode warning for elements your deployment doesn't actually serve. That warning checks
 the elements on the page when `init` resolves; an element rendered later is not checked.
 
@@ -207,7 +320,7 @@ the elements on the page when `init` resolves; an element rendered later is not 
 - At runtime, the version of this package you install says nothing about which elements,
   attributes, or views you get — plain tags work this way, since that's determined by what
   your deployment serves at `/embed/v1`, independently of when you last upgraded this
-  package. The *typed* surface — the generated React components and `BaseElementAttributes`
+  package. The *typed* surface — the generated React and Vue components and `BaseElementAttributes`
   — is different: both are frozen at whatever your installed version shipped, so an
   element or attribute a newer deployment serves is a type error until you upgrade the
   package to match. For the full list of elements, attributes, and events — which this

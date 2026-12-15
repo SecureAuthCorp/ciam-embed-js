@@ -1,0 +1,8 @@
+{
+  "name": "vue33-fixture",
+  "private": true,
+  "description": "An isolated, self-contained Vue 3.3 install (its own node_modules, no shared tree with the root package's Vue 3.5) used only by vitest.vue33.config.ts to prove the bottom of peerDependencies' `vue: \">=3.3\"` range actually works.",
+  "dependencies": {
+    "vue": "~3.3.13"
+  }
+}
